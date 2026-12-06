@@ -20,12 +20,17 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
   bool hidePassword = true;
   String errorMessage = '';
 
-  static const Color darkGreen = Color(0xFF174C3C);
-  static const Color primaryGreen = Color(0xFF26734D);
-  static const Color background = Color(0xFFF5F7F4);
-  static const Color textDark = Color(0xFF26352D);
-  static const Color textMuted = Color(0xFF858F88);
+  // RESQ SHARED COLOUR THEME
+  static const Color primaryTeal = Color(0xFF397D83);
+  static const Color darkTeal = Color(0xFF245A5E);
+  static const Color background = Color(0xFFF8F6F1);
+  static const Color textDark = Color(0xFF252923);
+  static const Color textMuted = Color(0xFF85877F);
+  static const Color lightTeal = Color(0xFFE5F0EF);
+  static const Color border = Color(0xFFEAE6DF);
+  static const Color danger = Color(0xFFBC625B);
 
+  // ADMIN LOGIN FUNCTION
   Future<void> loginAdmin() async {
     if (emailController.text.trim().isEmpty ||
         passwordController.text.isEmpty) {
@@ -105,68 +110,81 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
     }
   }
 
-  @override
-  void dispose() {
-    emailController.dispose();
-    passwordController.dispose();
-    super.dispose();
-  }
-
+  // INPUT FIELD
   Widget buildInputField({
     required String hint,
     required IconData icon,
     required TextEditingController controller,
     bool isPassword = false,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F9F7),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: const Color(0xFFE5EBE6),
+    return TextField(
+      controller: controller,
+      obscureText: isPassword && hidePassword,
+      keyboardType: isPassword
+          ? TextInputType.visiblePassword
+          : TextInputType.emailAddress,
+      autocorrect: false,
+      enableSuggestions: !isPassword,
+      textInputAction:
+      isPassword ? TextInputAction.done : TextInputAction.next,
+      onSubmitted: isPassword ? (_) => loginAdmin() : null,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(
+          color: textMuted,
+          fontSize: 14,
         ),
-      ),
-      child: TextField(
-        controller: controller,
-        obscureText: isPassword && hidePassword,
-        keyboardType: isPassword
-            ? TextInputType.visiblePassword
-            : TextInputType.emailAddress,
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: const TextStyle(
+        prefixIcon: Icon(
+          icon,
+          color: primaryTeal,
+          size: 21,
+        ),
+        suffixIcon: isPassword
+            ? IconButton(
+          onPressed: () {
+            setState(() {
+              hidePassword = !hidePassword;
+            });
+          },
+          icon: Icon(
+            hidePassword
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: textMuted,
-            fontSize: 14,
-          ),
-          prefixIcon: Icon(
-            icon,
-            color: primaryGreen,
             size: 21,
           ),
-          suffixIcon: isPassword
-              ? IconButton(
-            onPressed: () {
-              setState(() {
-                hidePassword = !hidePassword;
-              });
-            },
-            icon: Icon(
-              hidePassword
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              color: textMuted,
-              size: 21,
-            ),
-          )
-              : null,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 19,
+        )
+            : null,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 19,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(color: border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(color: border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(
+            color: primaryTeal,
+            width: 1.5,
           ),
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -179,15 +197,15 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
             SingleChildScrollView(
               child: Column(
                 children: [
-                  // Green header
+                  // HEADER
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(24, 55, 24, 65),
+                    padding: const EdgeInsets.fromLTRB(24, 65, 24, 65),
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          darkGreen,
-                          primaryGreen,
+                          darkTeal,
+                          primaryTeal,
                         ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -230,7 +248,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                         Text(
                           'Management Portal',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
+                            color: Colors.white.withValues(alpha: 0.85),
                             fontSize: 14,
                             letterSpacing: 1,
                           ),
@@ -239,7 +257,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                     ),
                   ),
 
-                  // Login card
+                  // LOGIN CARD
                   Transform.translate(
                     offset: const Offset(0, -32),
                     child: Padding(
@@ -250,9 +268,12 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(25),
+                          border: Border.all(
+                            color: border.withValues(alpha: 0.7),
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: darkGreen.withValues(alpha: 0.09),
+                              color: darkTeal.withValues(alpha: 0.09),
                               blurRadius: 25,
                               offset: const Offset(0, 10),
                             ),
@@ -280,12 +301,13 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
                             const SizedBox(height: 30),
 
+                            // EMAIL
                             const Text(
                               'Email Address',
                               style: TextStyle(
                                 color: textDark,
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -297,12 +319,13 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
                             const SizedBox(height: 21),
 
+                            // PASSWORD
                             const Text(
                               'Password',
                               style: TextStyle(
                                 color: textDark,
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -313,6 +336,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                               isPassword: true,
                             ),
 
+                            // ERROR MESSAGE
                             if (errorMessage.isNotEmpty) ...[
                               const SizedBox(height: 18),
                               Container(
@@ -327,7 +351,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                                   children: [
                                     const Icon(
                                       Icons.error_outline,
-                                      color: Colors.red,
+                                      color: danger,
                                       size: 19,
                                     ),
                                     const SizedBox(width: 9),
@@ -335,7 +359,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                                       child: Text(
                                         errorMessage,
                                         style: const TextStyle(
-                                          color: Colors.red,
+                                          color: danger,
                                           fontSize: 12,
                                         ),
                                       ),
@@ -347,15 +371,16 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
                             const SizedBox(height: 28),
 
+                            // LOGIN BUTTON
                             SizedBox(
                               width: double.infinity,
                               height: 55,
                               child: ElevatedButton(
                                 onPressed: isLoading ? null : loginAdmin,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryGreen,
+                                  backgroundColor: primaryTeal,
                                   disabledBackgroundColor:
-                                  primaryGreen.withValues(alpha: 0.6),
+                                  primaryTeal.withValues(alpha: 0.6),
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
@@ -395,11 +420,16 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
                             const SizedBox(height: 24),
 
+                            // SECURITY FOOTER
                             const Row(
                               children: [
-                                Expanded(child: Divider(color: Color(0xFFE8ECE8))),
+                                Expanded(
+                                  child: Divider(color: border),
+                                ),
                                 Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 12),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
                                   child: Text(
                                     'SECURE ADMIN ACCESS',
                                     style: TextStyle(
@@ -410,7 +440,9 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                                     ),
                                   ),
                                 ),
-                                Expanded(child: Divider(color: Color(0xFFE8ECE8))),
+                                Expanded(
+                                  child: Divider(color: border),
+                                ),
                               ],
                             ),
                           ],
@@ -419,22 +451,33 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                     ),
                   ),
 
+                  // BOTTOM FOOTER
                   const Padding(
                     padding: EdgeInsets.only(bottom: 25),
-                    child: Text(
-                      'ResQ • Helping Animals, Together',
-                      style: TextStyle(
-                        color: textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.favorite_rounded,
+                          color: primaryTeal,
+                          size: 19,
+                        ),
+                        SizedBox(height: 9),
+                        Text(
+                          'ResQ • Helping Animals, Together',
+                          style: TextStyle(
+                            color: textMuted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
 
-            // Back button
+            // BACK BUTTON
             Positioned(
               top: 8,
               left: 8,
@@ -450,7 +493,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   color: Colors.white,
                   size: 20,
                 ),
-                tooltip: 'Back to login',
+                tooltip: 'Back to role selection',
               ),
             ),
           ],

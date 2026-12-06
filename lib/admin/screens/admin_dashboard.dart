@@ -10,6 +10,7 @@ import 'rescuer_management.dart';
 import 'animal_reporting_form.dart';
 import 'rescue_analytics.dart';
 import 'adoption_management.dart';
+import 'veterinary_management.dart';
 
 // =======================================================
 // RESQ THEME
@@ -40,699 +41,702 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
-  int selectedIndex = 0;
+int selectedIndex = 0;
 
-  final List<Map<String, dynamic>> statistics = [
-    {
-      'title': 'Total Reports',
-      'icon': Icons.assignment_outlined,
-      'color': primaryGreen,
-      'background': lightGreen,
-    },
-    {
-      'title': 'Pending Review',
-      'icon': Icons.pending_actions_outlined,
-      'color': accentOrange,
-      'background': softYellow,
-    },
-    {
-      'title': 'Active Rescues',
-      'icon': Icons.pets_outlined,
-      'color': coralRed,
-      'background': Color(0xFFF8EAEA),
-    },
-    {
-      'title': 'Rescued Animals',
-      'icon': Icons.favorite_outline,
-      'color': primaryGreen,
-      'background': lightGreen,
-    },
-    {
-      'title': 'Adoption Listings',
-      'icon': Icons.home_outlined,
-      'color': Color(0xFF55769A),
-      'background': softBlue,
-    },
-    {
-      'title': 'Active Rescuers',
-      'icon': Icons.volunteer_activism_outlined,
-      'color': Color(0xFFB17D56),
-      'background': softYellow,
-    },
-  ];
+final List<Map<String, dynamic>> statistics = [
+{
+'title': 'Total Reports',
+'icon': Icons.assignment_outlined,
+'color': primaryGreen,
+'background': lightGreen,
+},
+{
+'title': 'Pending Review',
+'icon': Icons.pending_actions_outlined,
+'color': accentOrange,
+'background': softYellow,
+},
+{
+'title': 'Active Rescues',
+'icon': Icons.pets_outlined,
+'color': coralRed,
+'background': Color(0xFFF8EAEA),
+},
+{
+'title': 'Rescued Animals',
+'icon': Icons.favorite_outline,
+'color': primaryGreen,
+'background': lightGreen,
+},
+{
+'title': 'Adoption Listings',
+'icon': Icons.home_outlined,
+'color': Color(0xFF55769A),
+'background': softBlue,
+},
+{
+'title': 'Active Rescuers',
+'icon': Icons.volunteer_activism_outlined,
+'color': Color(0xFFB17D56),
+'background': softYellow,
+},
+];
 
-  // =====================================================
-  // NAVIGATION
-  // =====================================================
+// =====================================================
+// NAVIGATION
+// =====================================================
 
-  void _openManageReports() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const ManageReports(),
-      ),
-    );
-  }
+void _openManageReports() {
+Navigator.push(
+context,
+MaterialPageRoute(
+builder: (_) => const ManageReports(),
+),
+);
+}
 
-  void _openRescuerManagement() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const RescuerManagement(),
-      ),
-    );
-  }
+void _openRescuerManagement() {
+Navigator.push(
+context,
+MaterialPageRoute(
+builder: (_) => const RescuerManagement(),
+),
+);
+}
 
-  void _openAnimalReportingForm() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const AnimalReportingForm(),
-      ),
-    );
-  }
+void _openAnimalReportingForm() {
+Navigator.push(
+context,
+MaterialPageRoute(
+builder: (_) => const AnimalReportingForm(),
+),
+);
+}
 
-  void _openAdoptionManagement() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const AdoptionManagement(),
-      ),
-    );
-  }
+void _openAdoptionManagement() {
+Navigator.push(
+context,
+MaterialPageRoute(
+builder: (_) => const AdoptionManagement(),
+),
+);
+}
 
-  void _openAdminProfile() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AdminProfilePage(
-          onLogout: _logoutAdmin,
-        ),
-      ),
-    );
-  }
+void _openVeterinaryManagement() {
+Navigator.push(
+context,
+MaterialPageRoute(
+builder: (_) => const VeterinaryManagement(),
+),
+);
+}
 
-  // =====================================================
-  // LOGOUT
-  // =====================================================
+void _openAdminProfile() {
+Navigator.push(
+context,
+MaterialPageRoute(
+builder: (_) => AdminProfilePage(
+onLogout: _logoutAdmin,
+),
+),
+);
+}
 
-  Future<void> _logoutAdmin() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          title: const Text(
-            'Logout',
-            style: TextStyle(
-              color: darkGreen,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: const Text(
-            'Are you sure you want to logout from your admin account?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: secondaryText),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: coralRed,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Logout'),
-            ),
-          ],
-        );
-      },
-    );
+// =====================================================
+// LOGOUT
+// =====================================================
 
-    if (confirm != true) return;
+Future<void> _logoutAdmin() async {
+final confirm = await showDialog<bool>(
+context: context,
+builder: (dialogContext) {
+return AlertDialog(
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(18),
+),
+title: const Text(
+'Logout',
+style: TextStyle(
+color: darkGreen,
+fontWeight: FontWeight.bold,
+),
+),
+content: const Text(
+'Are you sure you want to logout from your admin account?',
+),
+actions: [
+TextButton(
+onPressed: () {
+Navigator.pop(dialogContext, false);
+},
+child: const Text(
+'Cancel',
+style: TextStyle(color: secondaryText),
+),
+),
+ElevatedButton(
+onPressed: () {
+Navigator.pop(dialogContext, true);
+},
+style: ElevatedButton.styleFrom(
+backgroundColor: coralRed,
+foregroundColor: Colors.white,
+),
+child: const Text('Logout'),
+),
+],
+);
+},
+);
 
-    await FirebaseAuth.instance.signOut();
+if (confirm != true) return;
 
-    if (!mounted) return;
+await FirebaseAuth.instance.signOut();
 
-    Navigator.of(context).popUntil(
-          (route) => route.isFirst,
-    );
-  }
+if (!mounted) return;
 
-  // =====================================================
-  // MESSAGE
-  // =====================================================
+Navigator.of(context).popUntil(
+(route) => route.isFirst,
+);
+}
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: darkGreen,
-      ),
-    );
-  }
+// =====================================================
+// MESSAGE
+// =====================================================
 
-  // =====================================================
-  // REPORT IMAGE
-  // =====================================================
+void _showMessage(String message) {
+ScaffoldMessenger.of(context).showSnackBar(
+SnackBar(
+content: Text(message),
+behavior: SnackBarBehavior.floating,
+backgroundColor: darkGreen,
+),
+);
+}
 
-  Widget _reportImage(
-      Map<String, dynamic> report, {
-        required double height,
-        required double width,
-      }) {
-    final imageBase64 = report['imageBase64'];
-    final photoUrl = report['photoUrl'];
+// =====================================================
+// REPORT IMAGE
+// =====================================================
 
-    if (imageBase64 != null &&
-        imageBase64.toString().isNotEmpty) {
-      try {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.memory(
-            base64Decode(imageBase64.toString()),
-            height: height,
-            width: width,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) {
-              return _imagePlaceholder(height, width);
-            },
-          ),
-        );
-      } catch (_) {
-        return _imagePlaceholder(height, width);
-      }
-    }
+Widget _reportImage(
+Map<String, dynamic> report, {
+required double height,
+required double width,
+}) {
+final imageBase64 = report['imageBase64'];
+final photoUrl = report['photoUrl'];
 
-    if (photoUrl != null &&
-        photoUrl.toString().isNotEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.network(
-          photoUrl.toString(),
-          height: height,
-          width: width,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) {
-            return _imagePlaceholder(height, width);
-          },
-        ),
-      );
-    }
+if (imageBase64 != null &&
+imageBase64.toString().isNotEmpty) {
+try {
+return ClipRRect(
+borderRadius: BorderRadius.circular(12),
+child: Image.memory(
+base64Decode(imageBase64.toString()),
+height: height,
+width: width,
+fit: BoxFit.cover,
+errorBuilder: (_, __, ___) {
+return _imagePlaceholder(height, width);
+},
+),
+);
+} catch (_) {
+return _imagePlaceholder(height, width);
+}
+}
 
-    return _imagePlaceholder(height, width);
-  }
+if (photoUrl != null &&
+photoUrl.toString().isNotEmpty) {
+return ClipRRect(
+borderRadius: BorderRadius.circular(12),
+child: Image.network(
+photoUrl.toString(),
+height: height,
+width: width,
+fit: BoxFit.cover,
+errorBuilder: (_, __, ___) {
+return _imagePlaceholder(height, width);
+},
+),
+);
+}
 
-  Widget _imagePlaceholder(double height, double width) {
-    return Container(
-      height: height,
-      width: width,
-      decoration: BoxDecoration(
-        color: lightGreen,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Icon(
-        Icons.pets,
-        size: 40,
-        color: primaryGreen,
-      ),
-    );
-  }
+return _imagePlaceholder(height, width);
+}
 
-  // =====================================================
-  // TIME FORMAT
-  // =====================================================
+Widget _imagePlaceholder(double height, double width) {
+return Container(
+height: height,
+width: width,
+decoration: BoxDecoration(
+color: lightGreen,
+borderRadius: BorderRadius.circular(12),
+),
+child: const Icon(
+Icons.pets,
+size: 40,
+color: primaryGreen,
+),
+);
+}
 
-  String _formatReportTime(dynamic createdAt) {
-    DateTime? date;
+// =====================================================
+// TIME FORMAT
+// =====================================================
 
-    if (createdAt is Timestamp) {
-      date = createdAt.toDate();
-    } else if (createdAt is DateTime) {
-      date = createdAt;
-    }
+String _formatReportTime(dynamic createdAt) {
+DateTime? date;
 
-    if (date == null) return 'Time unavailable';
+if (createdAt is Timestamp) {
+date = createdAt.toDate();
+} else if (createdAt is DateTime) {
+date = createdAt;
+}
 
-    final difference = DateTime.now().difference(date);
+if (date == null) return 'Time unavailable';
 
-    if (difference.isNegative ||
-        difference.inMinutes < 1) {
-      return 'Just now';
-    }
+final difference = DateTime.now().difference(date);
 
-    if (difference.inMinutes < 60) {
-      return '${difference.inMinutes} minutes ago';
-    }
+if (difference.isNegative ||
+difference.inMinutes < 1) {
+return 'Just now';
+}
 
-    if (difference.inHours < 24) {
-      return '${difference.inHours} hours ago';
-    }
+if (difference.inMinutes < 60) {
+return '${difference.inMinutes} minutes ago';
+}
 
-    return '${difference.inDays} days ago';
-  }
+if (difference.inHours < 24) {
+return '${difference.inHours} hours ago';
+}
 
-  // =====================================================
-  // REPORT DETAILS
-  // =====================================================
+return '${difference.inDays} days ago';
+}
 
-  void _showReportDetails(Map<String, dynamic> report) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return Container(
-          padding: const EdgeInsets.all(22),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(25),
-            ),
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
+// =====================================================
+// REPORT DETAILS
+// =====================================================
 
-                _reportImage(
-                  report,
-                  height: 190,
-                  width: double.infinity,
-                ),
+void _showReportDetails(Map<String, dynamic> report) {
+showModalBottomSheet(
+context: context,
+isScrollControlled: true,
+backgroundColor: Colors.transparent,
+builder: (sheetContext) {
+return Container(
+padding: const EdgeInsets.all(22),
+decoration: const BoxDecoration(
+color: Colors.white,
+borderRadius: BorderRadius.vertical(
+top: Radius.circular(25),
+),
+),
+child: SingleChildScrollView(
+child: Column(
+mainAxisSize: MainAxisSize.min,
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Center(
+child: Container(
+width: 42,
+height: 5,
+decoration: BoxDecoration(
+color: Colors.grey.shade300,
+borderRadius: BorderRadius.circular(10),
+),
+),
+),
+const SizedBox(height: 20),
+_reportImage(
+report,
+height: 190,
+width: double.infinity,
+),
+const SizedBox(height: 18),
+Text(
+(report['animalType'] ?? 'Animal Report').toString(),
+style: const TextStyle(
+fontSize: 22,
+fontWeight: FontWeight.bold,
+color: textColor,
+),
+),
+const SizedBox(height: 12),
+_detailRow(
+Icons.tag,
+'Report ID: ${report['id'] ?? 'N/A'}',
+),
+_detailRow(
+Icons.location_on_outlined,
+(report['location'] ?? 'Location not provided').toString(),
+),
+_detailRow(
+Icons.access_time,
+_formatReportTime(report['createdAt']),
+),
+_detailRow(
+Icons.info_outline,
+'Condition: ${report['condition'] ?? 'Not specified'}',
+),
+_detailRow(
+Icons.flag_outlined,
+'Status: ${report['status'] ?? 'Reported'}',
+),
+if ((report['rescuerName'] ?? '').toString().isNotEmpty)
+_detailRow(
+Icons.volunteer_activism_outlined,
+'Assigned Rescuer: ${report['rescuerName']}',
+),
+if ((report['description'] ?? '').toString().isNotEmpty)
+_detailRow(
+Icons.description_outlined,
+report['description'].toString(),
+),
+const SizedBox(height: 22),
+SizedBox(
+width: double.infinity,
+child: ElevatedButton(
+onPressed: () {
+Navigator.pop(sheetContext);
+_openManageReports();
+},
+style: ElevatedButton.styleFrom(
+backgroundColor: primaryGreen,
+foregroundColor: Colors.white,
+padding: const EdgeInsets.symmetric(vertical: 14),
+),
+child: const Text('Manage This Report'),
+),
+),
+const SizedBox(height: 12),
+],
+),
+),
+);
+},
+);
+}
 
-                const SizedBox(height: 18),
+Widget _detailRow(IconData icon, String value) {
+return Padding(
+padding: const EdgeInsets.only(top: 10),
+child: Row(
+children: [
+Icon(
+icon,
+size: 19,
+color: primaryGreen,
+),
+const SizedBox(width: 10),
+Expanded(
+child: Text(
+value,
+style: const TextStyle(
+color: secondaryText,
+fontSize: 14,
+),
+),
+),
+],
+),
+);
+}
 
-                Text(
-                  (report['animalType'] ?? 'Animal Report')
-                      .toString(),
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
-                ),
+// =====================================================
+// MAIN DASHBOARD
+// =====================================================
 
-                const SizedBox(height: 12),
+@override
+Widget build(BuildContext context) {
+return Scaffold(
+backgroundColor: backgroundColor,
+body: SafeArea(
+child: CustomScrollView(
+slivers: [
+SliverToBoxAdapter(
+child: _buildHeader(),
+),
+SliverToBoxAdapter(
+child: _buildWelcome(),
+),
+SliverToBoxAdapter(
+child: _buildQuickActions(),
+),
+SliverToBoxAdapter(
+child: _buildStatistics(),
+),
+const SliverToBoxAdapter(
+child: RescueAnalytics(),
+),
+SliverToBoxAdapter(
+child: _buildSectionHeader(
+'Recent Reports',
+_openManageReports,
+),
+),
+SliverToBoxAdapter(
+child: _buildReports(),
+),
+SliverToBoxAdapter(
+child: _buildSectionHeader(
+'Active Rescues',
+_openManageReports,
+),
+),
+SliverToBoxAdapter(
+child: _buildActiveRescues(),
+),
+const SliverToBoxAdapter(
+child: SizedBox(height: 25),
+),
+],
+),
+),
+bottomNavigationBar: _buildBottomNavigation(),
+);
+}
 
-                _detailRow(
-                  Icons.tag,
-                  'Report ID: ${report['id'] ?? 'N/A'}',
-                ),
+// =====================================================
+// HEADER WITH BACK BUTTON
+// =====================================================
 
-                _detailRow(
-                  Icons.location_on_outlined,
-                  (report['location'] ??
-                      'Location not provided')
-                      .toString(),
-                ),
+Widget _buildHeader() {
+return Container(
+padding: const EdgeInsets.symmetric(
+horizontal: 12,
+vertical: 17,
+),
+decoration: const BoxDecoration(
+gradient: LinearGradient(
+colors: [
+darkGreen,
+primaryGreen,
+],
+begin: Alignment.topLeft,
+end: Alignment.bottomRight,
+),
+borderRadius: BorderRadius.vertical(
+bottom: Radius.circular(24),
+),
+),
+child: Row(
+children: [
+IconButton(
+onPressed: _logoutAdmin,
+tooltip: 'Back to Role Selection',
+icon: const Icon(
+Icons.arrow_back_rounded,
+color: Colors.white,
+size: 25,
+),
+),
+Container(
+height: 46,
+width: 46,
+decoration: BoxDecoration(
+color: Colors.white.withValues(alpha: 0.15),
+borderRadius: BorderRadius.circular(13),
+),
+child: const Icon(
+Icons.pets,
+color: Colors.white,
+size: 27,
+),
+),
+const SizedBox(width: 12),
+const Expanded(
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(
+'ResQ Admin',
+style: TextStyle(
+color: Colors.white,
+fontSize: 20,
+fontWeight: FontWeight.bold,
+),
+),
+Text(
+'Animal Rescue Management',
+style: TextStyle(
+color: Color(0xFFD9E5E8),
+fontSize: 11,
+),
+),
+],
+),
+),
+IconButton(
+onPressed: () {
+_showMessage('No new notifications.');
+},
+icon: const Icon(
+Icons.notifications_none_rounded,
+color: Colors.white,
+size: 25,
+),
+),
+GestureDetector(
+onTap: _openAdminProfile,
+child: const CircleAvatar(
+radius: 19,
+backgroundColor: Colors.white,
+child: Icon(
+Icons.person,
+color: darkGreen,
+),
+),
+),
+],
+),
+);
+}
 
-                _detailRow(
-                  Icons.access_time,
-                  _formatReportTime(report['createdAt']),
-                ),
+// =====================================================
+// WELCOME
+// =====================================================
 
-                _detailRow(
-                  Icons.info_outline,
-                  'Condition: ${report['condition'] ?? 'Not specified'}',
-                ),
+Widget _buildWelcome() {
+return const Padding(
+padding: EdgeInsets.fromLTRB(20, 23, 20, 12),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(
+'Namaste, Binita!',
+style: TextStyle(
+fontSize: 25,
+fontWeight: FontWeight.bold,
+color: textColor,
+),
+),
+SizedBox(height: 6),
+Text(
+'Let’s make a difference for animals today.',
+style: TextStyle(
+color: secondaryText,
+fontSize: 13,
+),
+),
+],
+),
+);
+}
 
-                _detailRow(
-                  Icons.flag_outlined,
-                  'Status: ${report['status'] ?? 'Reported'}',
-                ),
+// =====================================================
+// QUICK ACTIONS
+// =====================================================
 
-                if ((report['rescuerName'] ?? '')
-                    .toString()
-                    .isNotEmpty)
-                  _detailRow(
-                    Icons.volunteer_activism_outlined,
-                    'Assigned Rescuer: ${report['rescuerName']}',
-                  ),
+Widget _buildQuickActions() {
+return Padding(
+padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+child: Column(
+children: [
+Row(
+children: [
+Expanded(
+child: _actionButton(
+'Review Reports',
+Icons.fact_check_outlined,
+primaryGreen,
+_openManageReports,
+),
+),
+const SizedBox(width: 12),
+Expanded(
+child: _actionButton(
+'Manage Rescuers',
+Icons.groups_outlined,
+darkGreen,
+_openRescuerManagement,
+),
+),
+],
+),
+const SizedBox(height: 12),
+SizedBox(
+width: double.infinity,
+height: 48,
+child: ElevatedButton.icon(
+onPressed: _openAnimalReportingForm,
+icon: const Icon(Icons.add_a_photo_outlined),
+label: const Text(
+'Report an Animal',
+style: TextStyle(
+fontWeight: FontWeight.bold,
+fontSize: 14,
+),
+),
+style: ElevatedButton.styleFrom(
+backgroundColor: primaryGreen,
+foregroundColor: Colors.white,
+elevation: 1,
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(12),
+),
+),
+),
+),
+const SizedBox(height: 12),
+SizedBox(
+width: double.infinity,
+height: 48,
+child: ElevatedButton.icon(
+onPressed: _openVeterinaryManagement,
+icon: const Icon(Icons.medical_services_outlined),
+label: const Text(
+'Manage Veterinarians',
+style: TextStyle(
+fontWeight: FontWeight.bold,
+fontSize: 14,
+),
+),
+style: ElevatedButton.styleFrom(
+backgroundColor: darkGreen,
+foregroundColor: Colors.white,
+elevation: 1,
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(12),
+),
+),
+),
+),
+],
+),
+);
+}
 
-                if ((report['description'] ?? '')
-                    .toString()
-                    .isNotEmpty)
-                  _detailRow(
-                    Icons.description_outlined,
-                    report['description'].toString(),
-                  ),
-
-                const SizedBox(height: 22),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(sheetContext);
-                      _openManageReports();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryGreen,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 14,
-                      ),
-                    ),
-                    child: const Text('Manage This Report'),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _detailRow(IconData icon, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 19,
-            color: primaryGreen,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                color: secondaryText,
-                fontSize: 14,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // =====================================================
-  // MAIN DASHBOARD
-  // =====================================================
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: _buildHeader(),
-            ),
-            SliverToBoxAdapter(
-              child: _buildWelcome(),
-            ),
-            SliverToBoxAdapter(
-              child: _buildQuickActions(),
-            ),
-            SliverToBoxAdapter(
-              child: _buildStatistics(),
-            ),
-            const SliverToBoxAdapter(
-              child: RescueAnalytics(),
-            ),
-            SliverToBoxAdapter(
-              child: _buildSectionHeader(
-                'Recent Reports',
-                _openManageReports,
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: _buildReports(),
-            ),
-            SliverToBoxAdapter(
-              child: _buildSectionHeader(
-                'Active Rescues',
-                _openManageReports,
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: _buildActiveRescues(),
-            ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 25),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: _buildBottomNavigation(),
-    );
-  }
-
-  // =====================================================
-  // HEADER
-  // =====================================================
-
-  Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 17,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            darkGreen,
-            primaryGreen,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(24),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            height: 46,
-            width: 46,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: const Icon(
-              Icons.pets,
-              color: Colors.white,
-              size: 27,
-            ),
-          ),
-
-          const SizedBox(width: 12),
-
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ResQ Admin',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  'Animal Rescue Management',
-                  style: TextStyle(
-                    color: Color(0xFFD9E5E8),
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          IconButton(
-            onPressed: () {
-              _showMessage('No new notifications.');
-            },
-            icon: const Icon(
-              Icons.notifications_none_rounded,
-              color: Colors.white,
-              size: 25,
-            ),
-          ),
-
-          IconButton(
-            onPressed: _logoutAdmin,
-            tooltip: 'Logout',
-            icon: const Icon(
-              Icons.logout_rounded,
-              color: Colors.white,
-              size: 23,
-            ),
-          ),
-
-          GestureDetector(
-            onTap: _openAdminProfile,
-            child: const CircleAvatar(
-              radius: 19,
-              backgroundColor: Colors.white,
-              child: Icon(
-                Icons.person,
-                color: darkGreen,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // =====================================================
-  // WELCOME
-  // =====================================================
-
-  Widget _buildWelcome() {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 23, 20, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Namaste, Binita!',
-            style: TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
-              color: textColor,
-            ),
-          ),
-          SizedBox(height: 6),
-          Text(
-            'Let’s make a difference for animals today.',
-            style: TextStyle(
-              color: secondaryText,
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // =====================================================
-  // QUICK ACTIONS
-  // =====================================================
-
-  Widget _buildQuickActions() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _actionButton(
-                  'Review Reports',
-                  Icons.fact_check_outlined,
-                  primaryGreen,
-                  _openManageReports,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _actionButton(
-                  'Manage Rescuers',
-                  Icons.groups_outlined,
-                  darkGreen,
-                  _openRescuerManagement,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton.icon(
-              onPressed: _openAnimalReportingForm,
-              icon: const Icon(Icons.add_a_photo_outlined),
-              label: const Text(
-                'Report an Animal',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryGreen,
-                foregroundColor: Colors.white,
-                elevation: 1,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _actionButton(
-      String title,
-      IconData icon,
-      Color color,
-      VoidCallback onTap,
-      ) {
-    return ElevatedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 18),
-      label: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        foregroundColor: Colors.white,
-        elevation: 2,
-        padding: const EdgeInsets.symmetric(
-          vertical: 14,
-          horizontal: 8,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
-    );
-  }
+Widget _actionButton(
+String title,
+IconData icon,
+Color color,
+VoidCallback onTap,
+) {
+return ElevatedButton.icon(
+onPressed: onTap,
+icon: Icon(icon, size: 18),
+label: Text(
+title,
+style: const TextStyle(
+fontSize: 12,
+fontWeight: FontWeight.w600,
+),
+),
+style: ElevatedButton.styleFrom(
+backgroundColor: color,
+foregroundColor: Colors.white,
+elevation: 2,
+padding: const EdgeInsets.symmetric(
+vertical: 14,
+horizontal: 8,
+),
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(12),
+),
+),
+);
+}
 
   // =====================================================
   // LIVE FIRESTORE STATISTICS
@@ -782,8 +786,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             activeRescuesCount++;
           }
 
-          if (status == 'rescued' ||
-              status == 'recovered') {
+          if (status == 'rescued' || status == 'recovered') {
             rescuedAnimals++;
           }
         }
@@ -845,9 +848,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ];
 
                 return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -859,13 +860,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           color: textColor,
                         ),
                       ),
-
                       const SizedBox(height: 14),
-
                       GridView.builder(
                         shrinkWrap: true,
-                        physics:
-                        const NeverScrollableScrollPhysics(),
+                        physics: const NeverScrollableScrollPhysics(),
                         itemCount: statistics.length,
                         gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
@@ -881,56 +879,44 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: cardColor,
-                              borderRadius:
-                              BorderRadius.circular(16),
-                              border: Border.all(
-                                color: borderColor,
-                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: borderColor),
                               boxShadow: [
                                 BoxShadow(
-                                  color: darkGreen.withValues(
-                                    alpha: 0.045,
-                                  ),
+                                  color: darkGreen.withValues(alpha: 0.045),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),
                                 ),
                               ],
                             ),
                             child: Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
                                   mainAxisAlignment:
                                   MainAxisAlignment.spaceBetween,
                                   children: [
                                     Container(
-                                      padding:
-                                      const EdgeInsets.all(7),
+                                      padding: const EdgeInsets.all(7),
                                       decoration: BoxDecoration(
-                                        color: item['background']
-                                        as Color,
+                                        color: item['background'] as Color,
                                         borderRadius:
                                         BorderRadius.circular(10),
                                       ),
                                       child: Icon(
                                         item['icon'] as IconData,
-                                        color:
-                                        item['color'] as Color,
+                                        color: item['color'] as Color,
                                         size: 19,
                                       ),
                                     ),
                                     Icon(
                                       Icons.trending_up,
-                                      color:
-                                      item['color'] as Color,
+                                      color: item['color'] as Color,
                                       size: 18,
                                     ),
                                   ],
                                 ),
-
                                 const SizedBox(height: 5),
-
                                 Text(
                                   values[index].toString(),
                                   style: const TextStyle(
@@ -939,9 +925,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     color: textColor,
                                   ),
                                 ),
-
                                 const SizedBox(height: 2),
-
                                 Text(
                                   item['title'] as String,
                                   maxLines: 1,
@@ -1037,7 +1021,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
           final aDate =
           aTime is Timestamp ? aTime.toDate() : DateTime(2000);
-
           final bDate =
           bTime is Timestamp ? bTime.toDate() : DateTime(2000);
 
@@ -1062,9 +1045,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             children: recentReports.map((doc) {
-              final report =
-              Map<String, dynamic>.from(doc.data());
-
+              final report = Map<String, dynamic>.from(doc.data());
               report['id'] = doc.id;
 
               final status =
@@ -1089,17 +1070,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           height: 82,
                           width: 82,
                         ),
-
                         const SizedBox(width: 13),
-
                         Expanded(
                           child: Column(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                (report['animalType'] ??
-                                    'Animal Report')
+                                (report['animalType'] ?? 'Animal Report')
                                     .toString(),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -1107,9 +1084,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                   color: textColor,
                                 ),
                               ),
-
                               const SizedBox(height: 5),
-
                               Text(
                                 (report['location'] ??
                                     'Location not provided')
@@ -1121,15 +1096,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                   color: secondaryText,
                                 ),
                               ),
-
                               const SizedBox(height: 7),
-
                               Row(
                                 children: [
                                   Flexible(
                                     child: Container(
-                                      padding:
-                                      const EdgeInsets.symmetric(
+                                      padding: const EdgeInsets.symmetric(
                                         horizontal: 9,
                                         vertical: 4,
                                       ),
@@ -1143,15 +1115,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         style: const TextStyle(
                                           color: Color(0xFF9A7049),
                                           fontSize: 10,
-                                          fontWeight:
-                                          FontWeight.bold,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ),
                                   ),
-
                                   const SizedBox(width: 8),
-
                                   Expanded(
                                     child: Text(
                                       _formatReportTime(
@@ -1168,7 +1137,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             ],
                           ),
                         ),
-
                         const Icon(
                           Icons.arrow_forward_ios,
                           size: 15,
@@ -1229,7 +1197,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
           final aDate =
           aTime is Timestamp ? aTime.toDate() : DateTime(2000);
-
           final bDate =
           bTime is Timestamp ? bTime.toDate() : DateTime(2000);
 
@@ -1275,23 +1242,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             children: activeReports.map((doc) {
-              final report =
-              Map<String, dynamic>.from(doc.data());
-
+              final report = Map<String, dynamic>.from(doc.data());
               report['id'] = doc.id;
 
               final animal =
-              (report['animalType'] ?? 'Animal Report')
-                  .toString();
-
+              (report['animalType'] ?? 'Animal Report').toString();
               final rescuer =
-              (report['rescuerName'] ?? 'Not assigned')
-                  .toString();
-
+              (report['rescuerName'] ?? 'Not assigned').toString();
               final location =
-              (report['location'] ?? 'Location not provided')
-                  .toString();
-
+              (report['location'] ?? 'Location not provided').toString();
               final status =
               (report['status'] ?? 'Assigned').toString();
 
@@ -1322,8 +1281,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             padding: const EdgeInsets.all(11),
                             decoration: BoxDecoration(
                               color: lightGreen,
-                              borderRadius:
-                              BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(
                               Icons.pets,
@@ -1331,13 +1289,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                               size: 24,
                             ),
                           ),
-
                           const SizedBox(width: 12),
-
                           Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   animal,
@@ -1358,7 +1313,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
                               ],
                             ),
                           ),
-
                           const Icon(
                             Icons.arrow_forward_ios,
                             size: 15,
@@ -1366,12 +1320,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           ),
                         ],
                       ),
-
                       const Divider(
                         height: 25,
                         color: borderColor,
                       ),
-
                       Row(
                         children: [
                           const Icon(
@@ -1393,9 +1345,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           ),
                         ],
                       ),
-
                       const SizedBox(height: 12),
-
                       Row(
                         children: [
                           const Icon(
@@ -1419,8 +1369,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             ),
                             decoration: BoxDecoration(
                               color: softBlue,
-                              borderRadius:
-                              BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
                               status,
@@ -1433,18 +1382,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           ),
                         ],
                       ),
-
                       const SizedBox(height: 8),
-
                       Align(
                         alignment: Alignment.centerRight,
                         child: Text(
                           'Tap to view report details',
                           style: TextStyle(
                             fontSize: 10,
-                            color: primaryGreen.withValues(
-                              alpha: 0.85,
-                            ),
+                            color: primaryGreen.withValues(alpha: 0.85),
                           ),
                         ),
                       ),
@@ -1751,9 +1696,7 @@ class AdminProfilePage extends StatelessWidget {
               size: 22,
             ),
           ),
-
           const SizedBox(width: 13),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1778,7 +1721,6 @@ class AdminProfilePage extends StatelessWidget {
               ],
             ),
           ),
-
           if (trailing != null) trailing,
         ],
       ),
@@ -1796,9 +1738,8 @@ class AdminProfilePage extends StatelessWidget {
     final email = user?.email ?? 'Not available';
     final uid = user?.uid ?? 'Not available';
 
-    final initial = email.isNotEmpty
-        ? email[0].toUpperCase()
-        : 'A';
+    final initial =
+    email.isNotEmpty ? email[0].toUpperCase() : 'A';
 
     return Scaffold(
       backgroundColor: pageBackground,
@@ -1849,9 +1790,7 @@ class AdminProfilePage extends StatelessWidget {
                         width: 105,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white.withValues(
-                            alpha: 0.13,
-                          ),
+                          color: Colors.white.withValues(alpha: 0.13),
                           border: Border.all(
                             color: Colors.white,
                             width: 2.5,
@@ -1868,9 +1807,7 @@ class AdminProfilePage extends StatelessWidget {
                           ),
                         ),
                       ),
-
                       const SizedBox(height: 17),
-
                       const Text(
                         'ResQ Administrator',
                         style: TextStyle(
@@ -1879,36 +1816,26 @@ class AdminProfilePage extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-
                       const SizedBox(height: 7),
-
                       Text(
                         email,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white.withValues(
-                            alpha: 0.85,
-                          ),
+                          color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 13,
                         ),
                       ),
-
                       const SizedBox(height: 15),
-
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 15,
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(
-                            alpha: 0.16,
-                          ),
+                          color: Colors.white.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(30),
                           border: Border.all(
-                            color: Colors.white.withValues(
-                              alpha: 0.35,
-                            ),
+                            color: Colors.white.withValues(alpha: 0.35),
                           ),
                         ),
                         child: const Row(
@@ -1967,8 +1894,7 @@ class AdminProfilePage extends StatelessWidget {
                         SizedBox(width: 12),
                         Expanded(
                           child: Column(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Administrator Access',
@@ -2005,9 +1931,7 @@ class AdminProfilePage extends StatelessWidget {
 
             // ACCOUNT DETAILS
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 19,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 19),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -2015,13 +1939,11 @@ class AdminProfilePage extends StatelessWidget {
                     'Account Information',
                     'Your administrator account details',
                   ),
-
                   _informationCard(
                     icon: Icons.email_outlined,
                     title: 'Email Address',
                     value: email,
                   ),
-
                   _informationCard(
                     icon: Icons.admin_panel_settings_outlined,
                     title: 'Account Role',
@@ -2045,13 +1967,11 @@ class AdminProfilePage extends StatelessWidget {
                       ),
                     ),
                   ),
-
                   _informationCard(
                     icon: Icons.fingerprint_rounded,
                     title: 'User ID',
                     value: uid,
                   ),
-
                   const SizedBox(height: 15),
 
                   // SECURITY
@@ -2059,7 +1979,6 @@ class AdminProfilePage extends StatelessWidget {
                     'Security',
                     'Keep your administrator account protected',
                   ),
-
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(17),
@@ -2081,8 +2000,7 @@ class AdminProfilePage extends StatelessWidget {
                         SizedBox(width: 13),
                         Expanded(
                           child: Column(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Account Protection',
@@ -2110,7 +2028,6 @@ class AdminProfilePage extends StatelessWidget {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 25),
 
                   // LOGOUT
@@ -2142,7 +2059,6 @@ class AdminProfilePage extends StatelessWidget {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 28),
 
                   // FOOTER
@@ -2175,7 +2091,6 @@ class AdminProfilePage extends StatelessWidget {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 28),
                 ],
               ),

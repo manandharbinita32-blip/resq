@@ -18,11 +18,14 @@ class ManageReports extends StatefulWidget {
 }
 
 class _ManageReportsState extends State<ManageReports> {
-  final CollectionReference<Map<String, dynamic>> reportsCollection =
+  final reportsCollection =
   FirebaseFirestore.instance.collection('animal_reports');
 
-  final CollectionReference<Map<String, dynamic>> rescuersCollection =
+  final rescuersCollection =
   FirebaseFirestore.instance.collection('rescuers');
+
+  final veterinariansCollection =
+  FirebaseFirestore.instance.collection('veterinarians');
 
   String selectedFilter = 'All';
 
@@ -47,7 +50,7 @@ class _ManageReportsState extends State<ManageReports> {
 
   String reportStatus(Map<String, dynamic> report) {
     final status = report['status']?.toString().trim();
-    return (status == null || status.isEmpty) ? 'Reported' : status;
+    return status == null || status.isEmpty ? 'Reported' : status;
   }
 
   Color statusColor(String status) {
@@ -78,20 +81,31 @@ class _ManageReportsState extends State<ManageReports> {
       case 'On the Way':
         return const Color(0xFFE8F0FA);
       case 'Rescued':
+      case 'Recovered':
         return const Color(0xFFE5F4EC);
       case 'Treatment':
         return const Color(0xFFF0EAF8);
-      case 'Recovered':
-        return const Color(0xFFE5F4EC);
       default:
         return const Color(0xFFEDF0F2);
     }
   }
 
-  // Update rescue status and save the change in history.
-  Future<void> updateStatus(String documentId, String status) async {
+  void showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Colors.red.shade700 : navy,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  // Update rescue status and save history.
+  Future<void> updateStatus(String reportId, String status) async {
     try {
-      final reportRef = reportsCollection.doc(documentId);
+      final reportRef = reportsCollection.doc(reportId);
       final historyRef = reportRef.collection('status_history').doc();
 
       final batch = FirebaseFirestore.instance.batch();
@@ -99,8 +113,6 @@ class _ManageReportsState extends State<ManageReports> {
       batch.update(reportRef, {
         'status': status,
         'updatedAt': FieldValue.serverTimestamp(),
-
-        // Save completion time when the animal is recovered.
         if (status == 'Recovered')
           'completedAt': FieldValue.serverTimestamp()
         else
@@ -115,37 +127,13 @@ class _ManageReportsState extends State<ManageReports> {
 
       await batch.commit();
 
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Report status updated to $status.'),
-          backgroundColor: navy,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } on FirebaseException catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Firebase error: ${error.message ?? error.code}'),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
-    } catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not update report: $error'),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+      showMessage('Report status updated to $status.');
+    } catch (e) {
+      showMessage('Could not update status: $e', error: true);
     }
   }
 
-  // Assign a rescuer and save the assignment in rescue history.
+  // Assign a rescuer.
   Future<void> assignRescuer(
       String reportId,
       String rescuerId,
@@ -176,44 +164,41 @@ class _ManageReportsState extends State<ManageReports> {
 
       await batch.commit();
 
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$rescuerName assigned successfully!'),
-          backgroundColor: navy,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } on FirebaseException catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not assign rescuer: ${error.message ?? error.code}',
-          ),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
-    } catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: $error'),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+      showMessage('$rescuerName assigned successfully!');
+    } catch (e) {
+      showMessage('Could not assign rescuer: $e', error: true);
     }
   }
 
-  // Dialog for selecting an active rescuer.
+  // Assign an approved veterinarian.
+  Future<void> assignVeterinarian(
+      String reportId,
+      String veterinarianId,
+      Map<String, dynamic> veterinarian,
+      ) async {
+    try {
+      final veterinarianName =
+          veterinarian['name']?.toString() ?? 'Unknown veterinarian';
+
+      await reportsCollection.doc(reportId).update({
+        'veterinarianId': veterinarianId,
+        'veterinarianName': veterinarianName,
+        'veterinarianAssignedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      showMessage('$veterinarianName assigned successfully!');
+    } catch (e) {
+      showMessage('Could not assign veterinarian: $e', error: true);
+    }
+  }
+
+  // Dialog to choose an active rescuer.
   void showAssignRescuerDialog(
       String reportId,
       Map<String, dynamic> report,
       ) {
-    String? selectedRescuerId = report['rescuerId']?.toString();
+    String? selectedId = report['rescuerId']?.toString();
 
     showDialog(
       context: context,
@@ -221,12 +206,112 @@ class _ManageReportsState extends State<ManageReports> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+              title: const Text('Assign Rescuer'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: rescuersCollection.snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return const Text('Could not load rescuers.');
+                    }
+
+                    if (snapshot.connectionState ==
+                        ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(color: teal),
+                      );
+                    }
+
+                    final rescuers = (snapshot.data?.docs ?? [])
+                        .where((doc) => doc.data()['active'] == true)
+                        .toList();
+
+                    if (rescuers.isEmpty) {
+                      return const Text('No active rescuers found.');
+                    }
+
+                    return DropdownButtonFormField<String>(
+                      initialValue: rescuers.any((doc) => doc.id == selectedId)
+                          ? selectedId
+                          : null,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Select rescuer',
+                      ),
+                      items: rescuers.map((doc) {
+                        return DropdownMenuItem<String>(
+                          value: doc.id,
+                          child: Text(
+                            doc.data()['name']?.toString() ?? 'Unknown',
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setDialogState(() => selectedId = value);
+                      },
+                    );
+                  },
+                ),
               ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (selectedId == null) return;
+
+                    final selectedDoc =
+                    await rescuersCollection.doc(selectedId).get();
+
+                    if (!dialogContext.mounted) return;
+
+                    if (!selectedDoc.exists ||
+                        selectedDoc.data() == null ||
+                        selectedDoc.data()!['active'] != true) {
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please select an active rescuer.'),
+                        ),
+                      );
+                      return;
+                    }
+
+                    Navigator.pop(dialogContext);
+
+                    await assignRescuer(
+                      reportId,
+                      selectedDoc.id,
+                      selectedDoc.data()!,
+                    );
+                  },
+                  child: const Text('Assign Rescuer'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // Dialog to choose an approved veterinarian.
+  void showAssignVeterinarianDialog(
+      String reportId,
+      Map<String, dynamic> report,
+      ) {
+    String? selectedId = report['veterinarianId']?.toString();
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
               title: const Text(
-                'Assign Rescuer',
+                'Assign Veterinarian',
                 style: TextStyle(
                   color: navy,
                   fontWeight: FontWeight.bold,
@@ -234,12 +319,16 @@ class _ManageReportsState extends State<ManageReports> {
               ),
               content: SizedBox(
                 width: double.maxFinite,
-                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: rescuersCollection.snapshots(),
+                child: StreamBuilder<
+                    QuerySnapshot<Map<String, dynamic>>>(
+                  stream: veterinariansCollection
+                      .where('status', isEqualTo: 'approved')
+                      .where('role', isEqualTo: 'veterinarian')
+                      .snapshots(),
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
                       return const Text(
-                        'Could not load rescuers. Please try again.',
+                        'Could not load approved veterinarians.',
                         style: TextStyle(color: Colors.red),
                       );
                     }
@@ -254,27 +343,17 @@ class _ManageReportsState extends State<ManageReports> {
                       );
                     }
 
-                    final activeRescuers = (snapshot.data?.docs ?? [])
-                        .where((doc) => doc.data()['active'] == true)
-                        .toList();
+                    final veterinarians = snapshot.data?.docs ?? [];
 
-                    if (activeRescuers.isEmpty) {
+                    if (veterinarians.isEmpty) {
                       return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
+                        padding: EdgeInsets.all(12),
                         child: Text(
-                          'No active rescuers found. Please activate a rescuer first.',
+                          'No approved veterinarians found. '
+                              'Approve a veterinarian first.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: textGrey),
                         ),
                       );
-                    }
-
-                    final selectedStillExists = activeRescuers.any(
-                          (doc) => doc.id == selectedRescuerId,
-                    );
-
-                    if (!selectedStillExists) {
-                      selectedRescuerId = null;
                     }
 
                     return Column(
@@ -282,7 +361,7 @@ class _ManageReportsState extends State<ManageReports> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Choose an active rescuer:',
+                          'Choose an approved veterinarian:',
                           style: TextStyle(
                             color: textGrey,
                             fontSize: 13,
@@ -290,48 +369,49 @@ class _ManageReportsState extends State<ManageReports> {
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
-                          initialValue: selectedRescuerId,
+                          initialValue:
+                          veterinarians.any((doc) => doc.id == selectedId)
+                              ? selectedId
+                              : null,
                           isExpanded: true,
                           decoration: InputDecoration(
-                            hintText: 'Select rescuer',
+                            hintText: 'Select veterinarian',
                             prefixIcon: const Icon(
-                              Icons.person_outline,
+                              Icons.medical_services_outlined,
                               color: teal,
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: teal),
-                            ),
                           ),
-                          items: activeRescuers.map((doc) {
+                          items: veterinarians.map((doc) {
                             final data = doc.data();
                             final name =
                                 data['name']?.toString() ?? 'Unknown';
 
+                            final clinic =
+                                data['clinicName']?.toString() ?? '';
+
                             return DropdownMenuItem<String>(
                               value: doc.id,
                               child: Text(
-                                name,
+                                clinic.isEmpty ? name : '$name - $clinic',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             );
                           }).toList(),
                           onChanged: (value) {
                             setDialogState(() {
-                              selectedRescuerId = value;
+                              selectedId = value;
                             });
                           },
                         ),
                         const SizedBox(height: 12),
                         const Text(
-                          'Assigning a rescuer will automatically change the report status to Assigned.',
+                          'Only approved veterinarian accounts are shown.',
                           style: TextStyle(
                             color: textGrey,
                             fontSize: 11,
-                            height: 1.4,
                           ),
                         ),
                       ],
@@ -342,10 +422,7 @@ class _ManageReportsState extends State<ManageReports> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text(
-                    'Cancel',
-                    style: TextStyle(color: textGrey),
-                  ),
+                  child: const Text('Cancel'),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -353,36 +430,31 @@ class _ManageReportsState extends State<ManageReports> {
                     foregroundColor: Colors.white,
                   ),
                   onPressed: () async {
-                    if (selectedRescuerId == null) {
+                    if (selectedId == null) {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
                         const SnackBar(
-                          content: Text('Please select a rescuer first.'),
+                          content: Text(
+                            'Please select a veterinarian first.',
+                          ),
                         ),
                       );
                       return;
                     }
 
                     final selectedDoc =
-                    await rescuersCollection.doc(selectedRescuerId).get();
+                    await veterinariansCollection.doc(selectedId).get();
 
-                    if (!mounted || !dialogContext.mounted) return;
+                    if (!dialogContext.mounted) return;
 
-                    if (!selectedDoc.exists || selectedDoc.data() == null) {
-                      ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
-                          content: Text('Selected rescuer was not found.'),
-                        ),
-                      );
-                      return;
-                    }
-
-                    final rescuerData = selectedDoc.data()!;
-
-                    if (rescuerData['active'] != true) {
+                    if (!selectedDoc.exists ||
+                        selectedDoc.data() == null ||
+                        selectedDoc.data()!['status'] != 'approved' ||
+                        selectedDoc.data()!['role'] != 'veterinarian') {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
                         const SnackBar(
                           content: Text(
-                            'This rescuer is no longer active. Please select another.',
+                            'This veterinarian is not approved. '
+                                'Please select another.',
                           ),
                         ),
                       );
@@ -391,13 +463,13 @@ class _ManageReportsState extends State<ManageReports> {
 
                     Navigator.pop(dialogContext);
 
-                    await assignRescuer(
+                    await assignVeterinarian(
                       reportId,
                       selectedDoc.id,
-                      rescuerData,
+                      selectedDoc.data()!,
                     );
                   },
-                  child: const Text('Assign Rescuer'),
+                  child: const Text('Assign Veterinarian'),
                 ),
               ],
             );
@@ -407,7 +479,19 @@ class _ManageReportsState extends State<ManageReports> {
     );
   }
 
-  // Display the Base64 animal photo saved in Firestore.
+  Widget imagePlaceholder(double height, double width) {
+    return Container(
+      height: height,
+      width: width,
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F1F1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Icon(Icons.pets, color: teal, size: 31),
+    );
+  }
+
+  // Display animal photo.
   Widget reportImage(
       Map<String, dynamic> report, {
         double height = 68,
@@ -417,27 +501,26 @@ class _ManageReportsState extends State<ManageReports> {
 
     if (imageBase64.trim().isNotEmpty) {
       try {
-        final encodedImage = imageBase64.contains(',')
+        final encoded = imageBase64.contains(',')
             ? imageBase64.substring(imageBase64.indexOf(',') + 1)
             : imageBase64;
 
-        final imageBytes = base64Decode(
-          encodedImage.replaceAll(RegExp(r'\s+'), ''),
+        final bytes = base64Decode(
+          encoded.replaceAll(RegExp(r'\s+'), ''),
         );
 
         return ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Image.memory(
-            imageBytes,
+            bytes,
             height: height,
             width: width,
             fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return imagePlaceholder(height, width);
-            },
+            errorBuilder: (_, __, ___) =>
+                imagePlaceholder(height, width),
           ),
         );
-      } catch (error) {
+      } catch (_) {
         return imagePlaceholder(height, width);
       }
     }
@@ -459,53 +542,15 @@ class _ManageReportsState extends State<ManageReports> {
         height: height,
         width: width,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          return imagePlaceholder(height, width);
-        },
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-
-          return Container(
-            height: height,
-            width: width,
-            color: const Color(0xFFE8F1F1),
-            alignment: Alignment.center,
-            child: const SizedBox(
-              height: 22,
-              width: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: teal,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget imagePlaceholder(double height, double width) {
-    return Container(
-      height: height,
-      width: width,
-      decoration: BoxDecoration(
-        color: const Color(0xFFE8F1F1),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Icon(
-        Icons.pets,
-        color: teal,
-        size: 31,
+        errorBuilder: (_, __, ___) =>
+            imagePlaceholder(height, width),
       ),
     );
   }
 
   Widget statusBadge(String status) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: statusBackground(status),
         borderRadius: BorderRadius.circular(20),
@@ -563,10 +608,7 @@ class _ManageReportsState extends State<ManageReports> {
     return '$day/$month/${date.year}';
   }
 
-  // Format date and time for timeline and completion summary.
   String formatDateTime(dynamic value) {
-    if (value == null) return 'Time not available';
-
     if (value is Timestamp) {
       final date = value.toDate();
 
@@ -578,26 +620,23 @@ class _ManageReportsState extends State<ManageReports> {
       return '$day/$month/${date.year} at $hour:$minute';
     }
 
-    return 'Time unavailable';
+    return 'Time not available';
   }
 
-  // Display the rescue progress timeline from Firestore.
+  // Rescue history timeline.
   Widget buildProgressTimeline(
-      String documentId,
+      String reportId,
       String currentStatus,
       ) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: reportsCollection
-          .doc(documentId)
+          .doc(reportId)
           .collection('status_history')
           .orderBy('changedAt')
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Text(
-            'Could not load rescue history.',
-            style: TextStyle(color: Colors.red),
-          );
+          return const Text('Could not load rescue history.');
         }
 
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -609,185 +648,75 @@ class _ManageReportsState extends State<ManageReports> {
         final history = snapshot.data?.docs ?? [];
 
         if (history.isEmpty) {
-          return Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF4F6F8),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              'Current status: $currentStatus\n'
-                  'Status history will appear here when the next update is made.',
-              style: const TextStyle(
-                color: textGrey,
-                fontSize: 12,
-                height: 1.6,
-              ),
+          return Text(
+            'Current status: $currentStatus\n'
+                'Status history will appear here when an update is made.',
+            style: const TextStyle(
+              color: textGrey,
+              fontSize: 12,
+              height: 1.6,
             ),
           );
         }
 
         return Column(
-          children: List.generate(history.length, (index) {
-            final entry = history[index].data();
-
+          children: history.map((doc) {
+            final entry = doc.data();
             final status = entry['status']?.toString() ?? 'Unknown';
             final note = entry['note']?.toString() ?? '';
-            final changedAt = entry['changedAt'];
-            final isLast = index == history.length - 1;
 
-            return IntrinsicHeight(
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 28,
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: statusBackground(status),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.check,
-                            size: 14,
-                            color: statusColor(status),
-                          ),
-                        ),
-                        if (!isLast)
-                          Expanded(
-                            child: Container(
-                              width: 2,
-                              color: const Color(0xFFDCE4E8),
-                            ),
-                          ),
-                      ],
-                    ),
+                  Icon(
+                    Icons.check_circle,
+                    color: statusColor(status),
+                    size: 20,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            status,
-                            style: TextStyle(
-                              color: statusColor(status),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          status,
+                          style: TextStyle(
+                            color: statusColor(status),
+                            fontWeight: FontWeight.bold,
                           ),
-                          if (note.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              note,
-                              style: const TextStyle(
-                                color: textGrey,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 4),
+                        ),
+                        if (note.isNotEmpty)
                           Text(
-                            formatDateTime(changedAt),
+                            note,
                             style: const TextStyle(
                               color: textGrey,
-                              fontSize: 10,
+                              fontSize: 11,
                             ),
                           ),
-                        ],
-                      ),
+                        Text(
+                          formatDateTime(entry['changedAt']),
+                          style: const TextStyle(
+                            color: textGrey,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             );
-          }),
+          }).toList(),
         );
       },
     );
   }
 
-  // Display the rescue completion summary.
-  Widget buildCompletionSummary(Map<String, dynamic> report) {
-    final rescuerName =
-        report['rescuerName']?.toString() ?? 'Not assigned';
-
-    final animalType =
-        report['animalType']?.toString() ?? 'Unknown animal';
-
-    final location =
-        report['location']?.toString() ?? 'Not provided';
-
-    // Use updatedAt as a fallback for reports recovered before this feature.
-    final completedAt = formatDateTime(
-      report['completedAt'] ?? report['updatedAt'],
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE5F4EC),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFB7DEC7),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(
-                Icons.check_circle,
-                color: Color(0xFF27845B),
-                size: 24,
-              ),
-              SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  'Rescue Completed Successfully',
-                  style: TextStyle(
-                    color: Color(0xFF287A50),
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          detailRow(Icons.pets, 'Animal: $animalType'),
-          detailRow(Icons.location_on_outlined, 'Location: $location'),
-          detailRow(Icons.person_outline, 'Rescuer: $rescuerName'),
-          detailRow(
-            Icons.calendar_today_outlined,
-            'Completed: $completedAt',
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Final Status: RECOVERED',
-            style: TextStyle(
-              color: Color(0xFF27845B),
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Show complete report information.
+  // Report details and assignment controls.
   void showReportDetails(
-      String documentId,
+      String reportId,
       Map<String, dynamic> report,
       ) {
     final animalType =
@@ -800,11 +729,15 @@ class _ManageReportsState extends State<ManageReports> {
         report['location']?.toString() ?? '';
     final status = reportStatus(report);
 
+    final rescuerName =
+        report['rescuerName']?.toString() ?? '';
+
+    final veterinarianName =
+        report['veterinarianName']?.toString() ?? '';
+
     final reportDate = formatDate(
       report['createdAt'] ?? report['timestamp'] ?? report['date'],
     );
-
-    final rescuerName = report['rescuerName']?.toString() ?? '';
 
     showModalBottomSheet(
       context: context,
@@ -813,7 +746,7 @@ class _ManageReportsState extends State<ManageReports> {
       builder: (sheetContext) {
         return Container(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.88,
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.9,
           ),
           padding: const EdgeInsets.all(22),
           decoration: const BoxDecoration(
@@ -825,7 +758,6 @@ class _ManageReportsState extends State<ManageReports> {
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
               children: [
                 Center(
                   child: Container(
@@ -864,7 +796,7 @@ class _ManageReportsState extends State<ManageReports> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                detailRow(Icons.tag, 'Report ID: $documentId'),
+                detailRow(Icons.tag, 'Report ID: $reportId'),
                 detailRow(Icons.pets, 'Animal type: $animalType'),
                 detailRow(
                   Icons.health_and_safety_outlined,
@@ -886,6 +818,10 @@ class _ManageReportsState extends State<ManageReports> {
                   Icons.person_outline,
                   'Assigned rescuer: ${rescuerName.isEmpty ? 'Not assigned' : rescuerName}',
                 ),
+                detailRow(
+                  Icons.medical_services_outlined,
+                  'Assigned veterinarian: ${veterinarianName.isEmpty ? 'Not assigned' : veterinarianName}',
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -899,7 +835,6 @@ class _ManageReportsState extends State<ManageReports> {
                     Flexible(child: statusBadge(status)),
                   ],
                 ),
-
                 const SizedBox(height: 22),
                 const Text(
                   'Rescue Progress',
@@ -910,23 +845,16 @@ class _ManageReportsState extends State<ManageReports> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                buildProgressTimeline(documentId, status),
+                buildProgressTimeline(reportId, status),
+                const SizedBox(height: 18),
 
-                // Show completion summary only for recovered reports.
-                if (status == 'Recovered') ...[
-                  const SizedBox(height: 22),
-                  buildCompletionSummary(report),
-                ],
-
-                const SizedBox(height: 12),
-
-                // Assign or change the rescuer.
+                // Assign or change rescuer.
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.pop(sheetContext);
-                      showAssignRescuerDialog(documentId, report);
+                      showAssignRescuerDialog(reportId, report);
                     },
                     icon: const Icon(Icons.person_add_alt_1),
                     label: Text(
@@ -937,10 +865,28 @@ class _ManageReportsState extends State<ManageReports> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: teal,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Assign or change veterinarian.
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(sheetContext);
+                      showAssignVeterinarianDialog(reportId, report);
+                    },
+                    icon: const Icon(Icons.medical_services_outlined),
+                    label: Text(
+                      veterinarianName.isEmpty
+                          ? 'Assign Veterinarian'
+                          : 'Change Veterinarian',
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: navy,
+                      foregroundColor: Colors.white,
                     ),
                   ),
                 ),
@@ -955,28 +901,27 @@ class _ManageReportsState extends State<ManageReports> {
                 ),
                 const SizedBox(height: 10),
                 ...availableStatuses.map((newStatus) {
-                  final isCurrentStatus = newStatus == status;
+                  final isCurrent = newStatus == status;
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: SizedBox(
                       width: double.infinity,
                       child: OutlinedButton(
-                        onPressed: isCurrentStatus
+                        onPressed: isCurrent
                             ? null
                             : () {
                           Navigator.pop(sheetContext);
-                          updateStatus(documentId, newStatus);
+                          updateStatus(reportId, newStatus);
                         },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: statusColor(newStatus),
                           side: BorderSide(
                             color: statusColor(newStatus),
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                         child: Text(
-                          isCurrentStatus
+                          isCurrent
                               ? '$newStatus (Current)'
                               : 'Set status: $newStatus',
                         ),
@@ -984,7 +929,6 @@ class _ManageReportsState extends State<ManageReports> {
                     ),
                   );
                 }),
-                const SizedBox(height: 10),
               ],
             ),
           ),
@@ -1041,7 +985,7 @@ class _ManageReportsState extends State<ManageReports> {
 
   // Individual report card.
   Widget reportCard(
-      String documentId,
+      String reportId,
       Map<String, dynamic> report,
       ) {
     final animalType =
@@ -1051,6 +995,10 @@ class _ManageReportsState extends State<ManageReports> {
     final location =
         report['location']?.toString() ?? 'Location not provided';
     final status = reportStatus(report);
+
+    final rescuerName = report['rescuerName']?.toString() ?? '';
+    final veterinarianName =
+        report['veterinarianName']?.toString() ?? '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 13),
@@ -1063,7 +1011,7 @@ class _ManageReportsState extends State<ManageReports> {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => showReportDetails(documentId, report),
+        onTap: () => showReportDetails(reportId, report),
         child: Padding(
           padding: const EdgeInsets.all(13),
           child: Row(
@@ -1084,7 +1032,7 @@ class _ManageReportsState extends State<ManageReports> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      'ID: $documentId',
+                      'ID: $reportId',
                       style: const TextStyle(
                         color: textGrey,
                         fontSize: 11,
@@ -1108,12 +1056,22 @@ class _ManageReportsState extends State<ManageReports> {
                         fontSize: 11,
                       ),
                     ),
-                    if (report['rescuerName'] != null) ...[
+                    if (rescuerName.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        'Rescuer: ${report['rescuerName']}',
+                        'Rescuer: $rescuerName',
                         style: const TextStyle(
                           color: teal,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                    if (veterinarianName.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Vet: $veterinarianName',
+                        style: const TextStyle(
+                          color: navy,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1189,7 +1147,6 @@ class _ManageReportsState extends State<ManageReports> {
 
           final activeCount = allReports.where((item) {
             final status = reportStatus(item.value);
-
             return status == 'Assigned' ||
                 status == 'On the Way' ||
                 status == 'Treatment';
@@ -1282,8 +1239,7 @@ class _ManageReportsState extends State<ManageReports> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   scrollDirection: Axis.horizontal,
                   itemCount: filters.length,
-                  separatorBuilder: (context, index) =>
-                  const SizedBox(width: 8),
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
                     final filter = filters[index];
                     final isSelected = selectedFilter == filter;
@@ -1291,7 +1247,7 @@ class _ManageReportsState extends State<ManageReports> {
                     return ChoiceChip(
                       label: Text(filter),
                       selected: isSelected,
-                      onSelected: (selected) {
+                      onSelected: (_) {
                         setState(() {
                           selectedFilter = filter;
                         });

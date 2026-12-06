@@ -1,26 +1,36 @@
 {
   "project_info": {
-    "project_number": "365923488558",
-    "project_id": "resq-641f0",
-    "storage_bucket": "resq-641f0.firebasestorage.app"
+    "project_number": "527457947985",
+    "project_id": "resq-d7aca",
+    "storage_bucket": "resq-d7aca.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:365923488558:android:f9b56e11c6405358e620bf",
+        "mobilesdk_app_id": "1:527457947985:android:35d91aa2723016b7858370",
         "android_client_info": {
           "package_name": "com.example.resq"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "527457947985-qkr7tfmhb1a8qc07ioh5hinl1hm3f3sv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyCdklRS-b61JfJamnYMuJ_FyariKkWsQl8"
+          "current_key": "AIzaSyA0L6OOHVRE_LS3goiOJY_jPGn1jIIUniI"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "527457947985-qkr7tfmhb1a8qc07ioh5hinl1hm3f3sv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

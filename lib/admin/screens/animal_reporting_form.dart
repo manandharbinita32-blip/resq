@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 
 class AnimalReportingForm extends StatefulWidget {
@@ -34,6 +35,7 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
   static const Color primaryColor = Color(0xFF397D83);
   static const int maxImageBytes = 500 * 1024;
 
+  // SELECT ANIMAL PHOTO
   Future<void> pickImage() async {
     try {
       final XFile? image = await picker.pickImage(
@@ -68,11 +70,14 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not select photo: $e')),
+        SnackBar(
+          content: Text('Could not select photo: $e'),
+        ),
       );
     }
   }
 
+  // SUBMIT ANIMAL REPORT
   Future<void> submitReport() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -80,6 +85,21 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please select an animal photo.'),
+        ),
+      );
+      return;
+    }
+
+    // Get currently signed-in Firebase user
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please log in before submitting a report.',
+          ),
+          backgroundColor: Colors.red,
         ),
       );
       return;
@@ -93,9 +113,11 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
       final imageBytes = await selectedImage!.readAsBytes();
       final imageBase64 = base64Encode(imageBytes);
 
+      // Save report in Firestore
       await FirebaseFirestore.instance
           .collection('animal_reports')
           .add({
+        'userId': user.uid,
         'animalType': selectedAnimal,
         'condition': selectedCondition,
         'location': locationController.text.trim(),
@@ -109,7 +131,9 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Animal report submitted successfully!'),
+          content: Text(
+            'Animal report submitted successfully!',
+          ),
           backgroundColor: Colors.green,
         ),
       );
@@ -156,7 +180,9 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
       appBar: AppBar(
         title: const Text(
           'Report an Animal',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
@@ -177,7 +203,9 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
                   color: Color(0xFF243B53),
                 ),
               ),
+
               const SizedBox(height: 8),
+
               const Text(
                 'Provide the animal details and a photo '
                     'so rescuers can understand the situation.',
@@ -186,6 +214,7 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
                   fontSize: 14,
                 ),
               ),
+
               const SizedBox(height: 24),
 
               const Text(
@@ -195,6 +224,7 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
                   fontSize: 16,
                 ),
               ),
+
               const SizedBox(height: 10),
 
               GestureDetector(
@@ -265,8 +295,11 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
 
               const Text(
                 'Animal Type',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
+
               const SizedBox(height: 8),
 
               DropdownButtonFormField<String>(
@@ -290,15 +323,20 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
                   });
                 },
                 validator: (value) =>
-                value == null ? 'Please select animal type' : null,
+                value == null
+                    ? 'Please select animal type'
+                    : null,
               ),
 
               const SizedBox(height: 20),
 
               const Text(
                 'Animal Condition',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
+
               const SizedBox(height: 8),
 
               DropdownButtonFormField<String>(
@@ -323,15 +361,20 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
                   });
                 },
                 validator: (value) =>
-                value == null ? 'Please select condition' : null,
+                value == null
+                    ? 'Please select condition'
+                    : null,
               ),
 
               const SizedBox(height: 20),
 
               const Text(
                 'Location',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
+
               const SizedBox(height: 8),
 
               TextFormField(
@@ -350,8 +393,11 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
 
               const Text(
                 'Description',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
+
               const SizedBox(height: 8),
 
               TextFormField(
@@ -384,7 +430,9 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
                   )
                       : const Icon(Icons.send),
                   label: Text(
-                    isSaving ? 'Submitting...' : 'Submit Report',
+                    isSaving
+                        ? 'Submitting...'
+                        : 'Submit Report',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -408,6 +456,7 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
     );
   }
 
+  // COMMON INPUT DECORATION
   InputDecoration inputDecoration(
       String hint, {
         IconData? icon,
@@ -423,7 +472,9 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE0E5E9)),
+        borderSide: const BorderSide(
+          color: Color(0xFFE0E5E9),
+        ),
       ),
     );
   }

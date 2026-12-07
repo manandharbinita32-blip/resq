@@ -150,8 +150,7 @@ class _AdoptionManagementState extends State<AdoptionManagement> {
                         'name': nameController.text.trim(),
                         'type': typeController.text.trim(),
                         'age': ageController.text.trim(),
-                        'location':
-                        locationController.text.trim(),
+                        'location': locationController.text.trim(),
                         'description':
                         descriptionController.text.trim(),
                         'status': status,
@@ -375,9 +374,43 @@ class _AdoptionManagementState extends State<AdoptionManagement> {
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: listings.snapshots(),
         builder: (context, snapshot) {
+          // SHOW THE ACTUAL FIREBASE ERROR
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Unable to load adoption listings.'),
+            debugPrint(
+              'ADOPTION FIRESTORE ERROR: ${snapshot.error}',
+            );
+
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: Colors.red,
+                      size: 45,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Unable to load adoption listings',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 17,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Firebase error: ${snapshot.error}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.red,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             );
           }
 

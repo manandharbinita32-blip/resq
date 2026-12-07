@@ -1,10 +1,9 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../services/veterinary_service.dart';
 import 'veterinary_register.dart';
-import 'veterinary_dashboard.dart';
-import '../../role_selection_screen.dart';
 
 const Color vetLoginGreen = Color(0xFF397D83);
 const Color vetLoginBackground = Color(0xFFF8F6F1);
@@ -20,7 +19,6 @@ class VeterinaryLogin extends StatefulWidget {
 
 class _VeterinaryLoginState extends State<VeterinaryLogin> {
   final _formKey = GlobalKey<FormState>();
-  final _service = VeterinaryService();
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -35,33 +33,106 @@ class _VeterinaryLoginState extends State<VeterinaryLogin> {
     super.dispose();
   }
 
+  // BACK TO PREVIOUS ROLE SELECTION PAGE
   void _goBackToLoginSelection() {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const LoginSelectionScreen(),
-      ),
-          (route) => false,
-    );
+    Navigator.of(context).pop();
   }
 
+  // VETERINARIAN LOGIN
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+    });
 
     try {
-      await _service.loginVeterinarian(
+      // Step 1: Sign in using Firebase Authentication.
+      final credential =
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
+      final user = credential.user;
+
+      if (user == null) {
+        throw Exception('Unable to find your Firebase account.');
+      }
+
+      // Step 2: Find the veterinarian document using the Firebase UID.
+      final vetDocument = await FirebaseFirestore.instance
+          .collection('veterinarians')
+          .doc(user.uid)
+          .get();
+
+      // Step 3: Check whether the veterinarian document exists.
+      if (!vetDocument.exists) {
+        await FirebaseAuth.instance.signOut();
+
+        throw Exception(
+          'Veterinarian account not found. Please contact the administrator.',
+        );
+      }
+
+      final vetData = vetDocument.data();
+
+      // Step 4: Verify role and approval status.
+      if (vetData?['role'] != 'veterinarian') {
+        await FirebaseAuth.instance.signOut();
+
+        throw Exception(
+          'This account is not registered as a veterinarian.',
+        );
+      }
+
+      if (vetData?['status'] != 'approved') {
+        await FirebaseAuth.instance.signOut();
+
+        throw Exception(
+          'Your veterinarian account is not approved yet. Please contact the administrator.',
+        );
+      }
+
+      // Step 5: Return to the root AuthWrapper.
+      // AuthWrapper will open the VeterinaryDashboard.
       if (!mounted) return;
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const VeterinaryDashboard(),
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } on FirebaseAuthException catch (e) {
+      String message = 'Login failed. Please try again.';
+
+      if (e.code == 'user-not-found' ||
+          e.code == 'wrong-password' ||
+          e.code == 'invalid-credential') {
+        message = 'Invalid email or password.';
+      } else if (e.code == 'invalid-email') {
+        message = 'Please enter a valid email address.';
+      } else if (e.code == 'too-many-requests') {
+        message = 'Too many login attempts. Please try again later.';
+      } else if (e.code == 'network-request-failed') {
+        message = 'Please check your internet connection.';
+      }
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    } on FirebaseException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.code == 'permission-denied'
+                ? 'Permission denied. Please check your Firestore security rules.'
+                : 'Unable to verify your account. Please try again.',
+          ),
+          backgroundColor: Colors.red.shade700,
         ),
       );
     } catch (e) {
@@ -77,8 +148,56 @@ class _VeterinaryLoginState extends State<VeterinaryLogin> {
       );
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+        });
       }
+    }
+  }
+
+  // FORGOT PASSWORD
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email address first.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Password reset email sent. Please check your inbox.',
+          ),
+          backgroundColor: vetLoginGreen,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      String message = 'Unable to send password reset email.';
+
+      if (e.code == 'invalid-email') {
+        message = 'Please enter a valid email address.';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
     }
   }
 
@@ -266,8 +385,24 @@ class _VeterinaryLoginState extends State<VeterinaryLogin> {
                     },
                   ),
 
-                  const SizedBox(height: 30),
+                  // FORGOT PASSWORD
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _isLoading ? null : _resetPassword,
+                      child: const Text(
+                        'Forgot Password?',
+                        style: TextStyle(
+                          color: vetLoginGreen,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
 
+                  const SizedBox(height: 18),
+
+                  // LOGIN BUTTON
                   SizedBox(
                     height: 55,
                     child: FilledButton(
@@ -301,6 +436,7 @@ class _VeterinaryLoginState extends State<VeterinaryLogin> {
 
                   const SizedBox(height: 22),
 
+                  // REGISTER LINK
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

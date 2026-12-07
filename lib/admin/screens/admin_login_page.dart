@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'admin_dashboard.dart';
+import '../../users/screens/auth_wrapper.dart';
 
 class AdminLoginPage extends StatefulWidget {
   const AdminLoginPage({super.key});
@@ -20,17 +20,18 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
   bool hidePassword = true;
   String errorMessage = '';
 
-  // RESQ SHARED COLOUR THEME
   static const Color primaryTeal = Color(0xFF397D83);
   static const Color darkTeal = Color(0xFF245A5E);
   static const Color background = Color(0xFFF8F6F1);
   static const Color textDark = Color(0xFF252923);
   static const Color textMuted = Color(0xFF85877F);
-  static const Color lightTeal = Color(0xFFE5F0EF);
   static const Color border = Color(0xFFEAE6DF);
   static const Color danger = Color(0xFFBC625B);
 
-  // ADMIN LOGIN FUNCTION
+  // ==================================================
+  // ADMIN LOGIN
+  // ==================================================
+
   Future<void> loginAdmin() async {
     if (emailController.text.trim().isEmpty ||
         passwordController.text.isEmpty) {
@@ -46,19 +47,32 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
     });
 
     try {
-      final credential = await FirebaseAuth.instance
-          .signInWithEmailAndPassword(
+      // Step 1: Authenticate using Firebase
+      final credential =
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: emailController.text.trim(),
-        password: passwordController.text.trim(),
+        password: passwordController.text,
       );
 
-      final uid = credential.user!.uid;
+      final user = credential.user;
 
+      if (user == null) {
+        throw Exception('Firebase user not found.');
+      }
+
+      debugPrint('ADMIN LOGIN SUCCESS');
+      debugPrint('ADMIN UID: ${user.uid}');
+
+      // Step 2: Check admin record in Firestore
       final adminDocument = await FirebaseFirestore.instance
           .collection('admins')
-          .doc(uid)
+          .doc(user.uid)
           .get();
 
+      debugPrint('ADMIN DOCUMENT EXISTS: ${adminDocument.exists}');
+      debugPrint('ADMIN DATA: ${adminDocument.data()}');
+
+      // Step 3: Verify admin role
       if (!adminDocument.exists ||
           adminDocument.data()?['role'] != 'admin') {
         await FirebaseAuth.instance.signOut();
@@ -66,7 +80,8 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         if (!mounted) return;
 
         setState(() {
-          errorMessage = 'Access denied. This account is not an admin.';
+          errorMessage =
+          'Access denied. This account is not an admin.';
           isLoading = false;
         });
         return;
@@ -74,24 +89,28 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
       if (!mounted) return;
 
-      Navigator.pushReplacement(
-        context,
+      // Step 4: Clear previous login screens and open AuthWrapper.
+      // AuthWrapper checks Firebase authentication and opens
+      // the correct dashboard.
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (context) => const AdminDashboard(),
+          builder: (context) => const AuthWrapper(),
         ),
+            (route) => false,
       );
     } on FirebaseAuthException catch (e) {
       String message = 'Login failed. Please try again.';
 
       if (e.code == 'user-not-found' ||
-          e.code == 'invalid-credential') {
+          e.code == 'invalid-credential' ||
+          e.code == 'wrong-password') {
         message = 'Invalid email or password.';
-      } else if (e.code == 'wrong-password') {
-        message = 'Incorrect password.';
       } else if (e.code == 'invalid-email') {
         message = 'Please enter a valid email address.';
       } else if (e.code == 'too-many-requests') {
         message = 'Too many attempts. Please try again later.';
+      } else if (e.code == 'network-request-failed') {
+        message = 'Please check your internet connection.';
       }
 
       if (!mounted) return;
@@ -101,16 +120,71 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         isLoading = false;
       });
     } catch (e) {
+      debugPrint('ADMIN LOGIN ERROR: $e');
+
       if (!mounted) return;
 
       setState(() {
-        errorMessage = 'Something went wrong. Please try again.';
+        errorMessage =
+        'Unable to verify admin account. Check Firestore permissions.';
         isLoading = false;
       });
     }
   }
 
+  // ==================================================
+  // FORGOT PASSWORD
+  // ==================================================
+
+  Future<void> resetAdminPassword() async {
+    final email = emailController.text.trim();
+
+    if (email.isEmpty) {
+      setState(() {
+        errorMessage = 'Enter your admin email first.';
+      });
+      return;
+    }
+
+    setState(() {
+      errorMessage = '';
+    });
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Password reset email sent. Check your inbox.',
+          ),
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.code == 'invalid-email'
+            ? 'Enter a valid email address.'
+            : 'Could not send reset email. Please try again.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = 'Something went wrong. Please try again.';
+      });
+    }
+  }
+
+  // ==================================================
   // INPUT FIELD
+  // ==================================================
+
   Widget buildInputField({
     required String hint,
     required IconData icon,
@@ -187,6 +261,10 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
     super.dispose();
   }
 
+  // ==================================================
+  // LOGIN SCREEN UI
+  // ==================================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -203,10 +281,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                     padding: const EdgeInsets.fromLTRB(24, 65, 24, 65),
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [
-                          darkTeal,
-                          primaryTeal,
-                        ],
+                        colors: [darkTeal, primaryTeal],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -298,10 +373,8 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                                 fontSize: 13,
                               ),
                             ),
-
                             const SizedBox(height: 30),
 
-                            // EMAIL
                             const Text(
                               'Email Address',
                               style: TextStyle(
@@ -319,7 +392,6 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
                             const SizedBox(height: 21),
 
-                            // PASSWORD
                             const Text(
                               'Password',
                               style: TextStyle(
@@ -336,9 +408,26 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                               isPassword: true,
                             ),
 
+                            // FORGOT PASSWORD
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: isLoading
+                                    ? null
+                                    : resetAdminPassword,
+                                child: const Text(
+                                  'Forgot Password?',
+                                  style: TextStyle(
+                                    color: primaryTeal,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+
                             // ERROR MESSAGE
                             if (errorMessage.isNotEmpty) ...[
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 10),
                               Container(
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(12),
@@ -369,7 +458,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                               ),
                             ],
 
-                            const SizedBox(height: 28),
+                            const SizedBox(height: 20),
 
                             // LOGIN BUTTON
                             SizedBox(

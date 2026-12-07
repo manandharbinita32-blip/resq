@@ -1,6 +1,10 @@
 
 import 'package:flutter/material.dart';
 
+// =======================================================
+// RESQ ADOPTION - USER THEME
+// =======================================================
+
 class AdoptionScreen extends StatefulWidget {
   const AdoptionScreen({super.key});
 
@@ -9,20 +13,24 @@ class AdoptionScreen extends StatefulWidget {
 }
 
 class _AdoptionScreenState extends State<AdoptionScreen> {
-  static const Color background = Color(0xFFF8F6F1);
-  static const Color ink = Color(0xFF252923);
-  static const Color muted = Color(0xFF85877F);
-  static const Color rust = Color(0xFFB66F52);
-  static const Color paleRust = Color(0xFFF0E5DD);
+  static const Color background = Color(0xFFF3F6F3);
+  static const Color ink = Color(0xFF123F33);
+  static const Color muted = Color(0xFF718078);
+  static const Color green = Color(0xFF185B45);
+  static const Color lightGreen = Color(0xFFE8F3ED);
+  static const Color teal = Color(0xFF397D83);
+  static const Color lightTeal = Color(0xFFE5F0EF);
   static const Color white = Colors.white;
-  static const Color border = Color(0xFFEAE6DF);
+  static const Color border = Color(0xFFE2EAE5);
 
   String selectedCategory = 'All';
   String searchQuery = '';
 
   final Set<String> favouriteAnimals = {};
-  final TextEditingController searchController = TextEditingController();
+  final TextEditingController searchController =
+  TextEditingController();
 
+  // Sample adoption animals with photos
   final List<Map<String, String>> animals = [
     {
       'name': 'Milo',
@@ -31,27 +39,38 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
       'location': 'Kathmandu, Nepal',
       'description':
       'Friendly and playful dog looking for a loving home.',
+      'image':
+      'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=1000&q=85',
     },
     {
       'name': 'Bella',
       'type': 'Dog',
       'age': '1 year',
       'location': 'Lalitpur, Nepal',
-      'description': 'Gentle and affectionate companion.',
+      'description':
+      'Gentle and affectionate companion who loves spending time with people.',
+      'image':
+      'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1000&q=85',
     },
     {
       'name': 'Whiskers',
       'type': 'Cat',
       'age': '8 months',
       'location': 'Bhaktapur, Nepal',
-      'description': 'A calm and curious cat waiting for a family.',
+      'description':
+      'A calm and curious cat waiting for a caring family.',
+      'image':
+      'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=1000&q=85',
     },
     {
       'name': 'Buddy',
       'type': 'Dog',
       'age': '3 years',
       'location': 'Kathmandu, Nepal',
-      'description': 'An energetic dog who loves attention.',
+      'description':
+      'An energetic and loving dog who enjoys attention and playtime.',
+      'image':
+      'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1000&q=85',
     },
   ];
 
@@ -60,6 +79,10 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
     searchController.dispose();
     super.dispose();
   }
+
+  // =======================================================
+  // FAVOURITES
+  // =======================================================
 
   void toggleFavourite(String name) {
     final isSaved = favouriteAnimals.contains(name);
@@ -80,11 +103,15 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
               : '$name added to favourites.',
         ),
         duration: const Duration(seconds: 2),
-        backgroundColor: ink,
+        backgroundColor: green,
         behavior: SnackBarBehavior.floating,
       ),
     );
   }
+
+  // =======================================================
+  // CATEGORY FILTER
+  // =======================================================
 
   Widget categoryChip(String category) {
     final selected = selectedCategory == category;
@@ -96,16 +123,16 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
         });
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(
-          horizontal: 20,
+          horizontal: 22,
           vertical: 11,
         ),
         decoration: BoxDecoration(
-          color: selected ? rust : white,
+          color: selected ? green : white,
           borderRadius: BorderRadius.circular(25),
           border: Border.all(
-            color: selected ? rust : border,
+            color: selected ? green : border,
           ),
         ),
         child: Text(
@@ -113,144 +140,72 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
           style: TextStyle(
             color: selected ? white : ink,
             fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
     );
   }
 
-  void showAnimalDetails(Map<String, String> animal) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      animal['name']!,
-                      style: const TextStyle(
-                        color: ink,
-                        fontSize: 23,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    icon: const Icon(Icons.close),
-                    color: muted,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: paleRust,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '${animal['type']} looking for a home',
-                  style: const TextStyle(
-                    color: rust,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 17),
-              Text(
-                animal['description']!,
-                style: const TextStyle(
-                  color: muted,
-                  fontSize: 14,
-                  height: 1.6,
-                ),
-              ),
-              const SizedBox(height: 20),
-              _detailRow(Icons.pets_outlined, animal['type']!),
-              const SizedBox(height: 13),
-              _detailRow(Icons.cake_outlined, animal['age']!),
-              const SizedBox(height: 13),
-              _detailRow(
-                Icons.location_on_outlined,
-                animal['location']!,
-              ),
-              const SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: paleRust,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  'Adoption enquiries will be available soon.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: rust,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: rust,
-                    foregroundColor: white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'Close',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+  // =======================================================
+  // ANIMAL PHOTO
+  // =======================================================
+
+  Widget animalImage(
+      String imageUrl, {
+        double height = 190,
+      }) {
+    return Image.network(
+      imageUrl,
+      height: height,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+
+        return Container(
+          height: height,
+          color: lightGreen,
+          alignment: Alignment.center,
+          child: const CircularProgressIndicator(
+            color: green,
+            strokeWidth: 2,
           ),
-        ),
-      ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        return Container(
+          height: height,
+          color: lightGreen,
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.pets_rounded,
+            size: 65,
+            color: green,
+          ),
+        );
+      },
     );
   }
 
-  Widget _detailRow(IconData icon, String text) {
+  // =======================================================
+  // DETAIL ROW
+  // =======================================================
+
+  Widget detailRow(IconData icon, String text) {
     return Row(
       children: [
         Container(
-          height: 35,
-          width: 35,
+          height: 37,
+          width: 37,
           decoration: BoxDecoration(
-            color: paleRust,
-            borderRadius: BorderRadius.circular(10),
+            color: lightGreen,
+            borderRadius: BorderRadius.circular(11),
           ),
           child: Icon(
             icon,
-            size: 18,
-            color: rust,
+            size: 19,
+            color: green,
           ),
         ),
         const SizedBox(width: 12),
@@ -260,7 +215,7 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
             style: const TextStyle(
               color: ink,
               fontSize: 13,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -268,22 +223,174 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
     );
   }
 
+  // =======================================================
+  // ANIMAL DETAILS
+  // =======================================================
+
+  void showAnimalDetails(Map<String, String> animal) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  animalImage(
+                    animal['image']!,
+                    height: 210,
+                  ),
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: CircleAvatar(
+                      backgroundColor: white,
+                      child: IconButton(
+                        onPressed: () =>
+                            Navigator.pop(dialogContext),
+                        icon: const Icon(
+                          Icons.close,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.all(21),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      animal['name']!,
+                      style: const TextStyle(
+                        color: ink,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: lightGreen,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${animal['type']} looking for a home',
+                        style: const TextStyle(
+                          color: green,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      animal['description']!,
+                      style: const TextStyle(
+                        color: muted,
+                        fontSize: 13,
+                        height: 1.6,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    detailRow(
+                      Icons.pets_outlined,
+                      animal['type']!,
+                    ),
+                    const SizedBox(height: 13),
+                    detailRow(
+                      Icons.cake_outlined,
+                      animal['age']!,
+                    ),
+                    const SizedBox(height: 13),
+                    detailRow(
+                      Icons.location_on_outlined,
+                      animal['location']!,
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(13),
+                      decoration: BoxDecoration(
+                        color: lightTeal,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'Adoption enquiries will be available soon.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: teal,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 13),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 47,
+                      child: ElevatedButton(
+                        onPressed: () =>
+                            Navigator.pop(dialogContext),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: green,
+                          foregroundColor: white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Close',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // =======================================================
+  // ANIMAL CARD
+  // =======================================================
+
   Widget animalCard(Map<String, String> animal) {
     final name = animal['name']!;
     final isFavourite = favouriteAnimals.contains(name);
     final isCat = animal['type'] == 'Cat';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 19),
+      margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
         color: white,
         borderRadius: BorderRadius.circular(19),
         border: Border.all(color: border),
         boxShadow: [
           BoxShadow(
-            color: ink.withValues(alpha: 0.035),
+            color: ink.withValues(alpha: 0.045),
             blurRadius: 12,
-            offset: const Offset(0, 5),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -291,50 +398,19 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            height: 175,
+          SizedBox(
+            height: 190,
             width: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFF3E9E0),
-                  Color(0xFFE9D8CA),
-                ],
-              ),
-            ),
             child: Stack(
+              fit: StackFit.expand,
               children: [
-                Positioned(
-                  right: -15,
-                  bottom: -35,
-                  child: Icon(
-                    Icons.pets,
-                    size: 155,
-                    color: rust.withValues(alpha: 0.07),
-                  ),
-                ),
-                Center(
-                  child: Container(
-                    height: 105,
-                    width: 105,
-                    decoration: BoxDecoration(
-                      color: white.withValues(alpha: 0.65),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      isCat
-                          ? Icons.cruelty_free_outlined
-                          : Icons.pets_outlined,
-                      size: 58,
-                      color: rust,
-                    ),
-                  ),
+                animalImage(
+                  animal['image']!,
+                  height: 190,
                 ),
                 Positioned(
-                  top: 14,
-                  left: 14,
+                  top: 13,
+                  left: 13,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 13,
@@ -347,9 +423,9 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                     child: Text(
                       animal['type']!.toUpperCase(),
                       style: const TextStyle(
-                        color: rust,
+                        color: green,
                         fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         letterSpacing: 1,
                       ),
                     ),
@@ -367,7 +443,7 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                         isFavourite
                             ? Icons.favorite
                             : Icons.favorite_border,
-                        color: isFavourite ? rust : ink,
+                        color: isFavourite ? Colors.red : green,
                         size: 21,
                       ),
                     ),
@@ -376,8 +452,9 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
               ],
             ),
           ),
+
           Padding(
-            padding: const EdgeInsets.fromLTRB(17, 16, 17, 17),
+            padding: const EdgeInsets.fromLTRB(17, 16, 17, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -389,7 +466,7 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                         style: const TextStyle(
                           color: ink,
                           fontSize: 21,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -399,15 +476,15 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F0E8),
+                        color: isCat ? lightTeal : lightGreen,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         animal['age']!,
-                        style: const TextStyle(
-                          color: Color(0xFF806B58),
+                        style: TextStyle(
+                          color: isCat ? teal : green,
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -427,17 +504,17 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                   children: [
                     const Icon(
                       Icons.location_on_outlined,
-                      color: rust,
-                      size: 17,
+                      color: green,
+                      size: 18,
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         animal['location']!,
                         style: const TextStyle(
                           color: ink,
                           fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -446,11 +523,11 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  height: 46,
+                  height: 47,
                   child: ElevatedButton(
                     onPressed: () => showAnimalDetails(animal),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: rust,
+                      backgroundColor: green,
                       foregroundColor: white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -464,11 +541,14 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                           'Meet this animal',
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         SizedBox(width: 8),
-                        Icon(Icons.arrow_forward, size: 16),
+                        Icon(
+                          Icons.arrow_forward,
+                          size: 17,
+                        ),
                       ],
                     ),
                   ),
@@ -481,6 +561,10 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
     );
   }
 
+  // =======================================================
+  // MAIN SCREEN
+  // =======================================================
+
   @override
   Widget build(BuildContext context) {
     final filteredAnimals = animals.where((animal) {
@@ -491,7 +575,8 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
 
       final searchMatches =
           animal['name']!.toLowerCase().contains(query) ||
-              animal['location']!.toLowerCase().contains(query);
+              animal['location']!.toLowerCase().contains(query) ||
+              animal['description']!.toLowerCase().contains(query);
 
       return categoryMatches && searchMatches;
     }).toList();
@@ -508,7 +593,7 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
           style: TextStyle(
             color: ink,
             fontSize: 22,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),
@@ -518,32 +603,46 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // TOP BANNER
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(19),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: paleRust,
-                  borderRadius: BorderRadius.circular(18),
+                  color: lightGreen,
+                  borderRadius: BorderRadius.circular(19),
+                  border: Border.all(
+                    color: const Color(0xFFD5E8DC),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Expanded(
+                    const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
+                            'RESQ ADOPTION',
+                            style: TextStyle(
+                              color: green,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.7,
+                            ),
+                          ),
+                          SizedBox(height: 10),
+                          Text(
                             'A home. A new beginning.',
                             style: TextStyle(
                               color: ink,
-                              fontSize: 19,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const SizedBox(height: 7),
+                          SizedBox(height: 8),
                           Text(
-                            'Meet your new companion and give an animal a second chance.',
+                            'Give an animal a second chance at happiness.',
                             style: TextStyle(
-                              color: ink.withValues(alpha: 0.7),
+                              color: muted,
                               fontSize: 12,
                               height: 1.5,
                             ),
@@ -551,18 +650,18 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Container(
-                      height: 54,
-                      width: 54,
+                      height: 58,
+                      width: 58,
                       decoration: BoxDecoration(
-                        color: white.withValues(alpha: 0.75),
-                        borderRadius: BorderRadius.circular(16),
+                        color: white,
+                        borderRadius: BorderRadius.circular(17),
                       ),
                       child: const Icon(
-                        Icons.favorite_outline,
-                        color: rust,
-                        size: 28,
+                        Icons.favorite_rounded,
+                        color: green,
+                        size: 29,
                       ),
                     ),
                   ],
@@ -576,7 +675,7 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                 style: TextStyle(
                   color: ink,
                   fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 6),
@@ -590,6 +689,7 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
 
               const SizedBox(height: 18),
 
+              // SEARCH
               TextField(
                 controller: searchController,
                 onChanged: (value) {
@@ -605,8 +705,22 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                   ),
                   prefixIcon: const Icon(
                     Icons.search,
-                    color: rust,
+                    color: green,
                   ),
+                  suffixIcon: searchQuery.isNotEmpty
+                      ? IconButton(
+                    onPressed: () {
+                      searchController.clear();
+                      setState(() {
+                        searchQuery = '';
+                      });
+                    },
+                    icon: const Icon(
+                      Icons.close,
+                      color: muted,
+                    ),
+                  )
+                      : null,
                   filled: true,
                   fillColor: white,
                   contentPadding: const EdgeInsets.symmetric(
@@ -623,8 +737,8 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(13),
                     borderSide: const BorderSide(
-                      color: rust,
-                      width: 1.3,
+                      color: green,
+                      width: 1.5,
                     ),
                   ),
                 ),
@@ -632,6 +746,7 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
 
               const SizedBox(height: 17),
 
+              // FILTERS
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -645,31 +760,33 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                 ),
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 25),
 
+              // ANIMAL COUNT
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
                     'Animals available',
                     style: TextStyle(
                       color: ink,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                  const Spacer(),
                   Text(
-                    '${filteredAnimals.length} found',
+                    '${filteredAnimals.length} FOUND',
                     style: const TextStyle(
                       color: muted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
                     ),
                   ),
                 ],
               ),
 
-              const SizedBox(height: 15),
+              const SizedBox(height: 16),
 
               if (filteredAnimals.isEmpty)
                 Container(
@@ -683,7 +800,7 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                   child: const Column(
                     children: [
                       Icon(
-                        Icons.search_off,
+                        Icons.search_off_rounded,
                         size: 42,
                         color: muted,
                       ),
@@ -692,7 +809,7 @@ class _AdoptionScreenState extends State<AdoptionScreen> {
                         'No animals found',
                         style: TextStyle(
                           color: ink,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           fontSize: 15,
                         ),
                       ),

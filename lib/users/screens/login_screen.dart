@@ -4,16 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:resq/users/screens/register_screen.dart';
 
 import '../services/auth_service.dart';
-import '../../role_selection_screen.dart';
 
-// RESQ COLOUR THEME
-const Color background = Color(0xFFF8F6F1);
-const Color ink = Color(0xFF252923);
-const Color muted = Color(0xFF85877F);
-const Color rust = Color(0xFF397D83);
-const Color paleRust = Color(0xFFE5F0EF);
-const Color border = Color(0xFFEAE6DF);
-const Color danger = Color(0xFFBC625B);
+// ======================================================
+// RESQ LOGIN THEME - MATCH VETERINARY LOGIN
+// ======================================================
+
+const Color primaryTeal = Color(0xFF397D83);
+const Color darkTeal = Color(0xFF245A5E);
+const Color pageBackground = Color(0xFFF4F6F8);
+const Color textDark = Color(0xFF243447);
+const Color textGrey = Color(0xFF7B8794);
+const Color borderGrey = Color(0xFFE1E7EC);
+const Color lightTeal = Color(0xFFE7F0F0);
+const Color dangerRed = Color(0xFFBC625B);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -25,23 +28,26 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+
   final AuthService _authService = AuthService();
 
   bool _isLoading = false;
   bool _showPassword = false;
 
-  // GO BACK TO LOGIN SELECTION PAGE
-  void _goBackToLoginSelection() {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const LoginSelectionScreen(),
-      ),
-          (route) => false,
-    );
+  // ======================================================
+  // BACK BUTTON
+  // ======================================================
+
+  void _goBack() {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
   }
 
-  // LOGIN FUNCTION
+  // ======================================================
+  // LOGIN
+  // ======================================================
+
   Future<void> login() async {
     if (_emailController.text.trim().isEmpty ||
         _passwordController.text.isEmpty) {
@@ -53,7 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+    });
 
     try {
       final credential = await _authService.login(
@@ -61,15 +69,18 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
 
-      debugPrint('LOGIN SUCCESS');
+      debugPrint('USER LOGIN SUCCESS');
       debugPrint('UID: ${credential.user?.uid}');
       debugPrint('Email: ${credential.user?.email}');
 
-      // AuthWrapper handles dashboard navigation
+      if (!mounted) return;
+
+      // AuthWrapper detects the signed-in user
+      // and opens the correct dashboard.
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } on FirebaseAuthException catch (e) {
-      debugPrint('LOGIN FAILED');
-      debugPrint('Error Code: ${e.code}');
-      debugPrint('Error Message: ${e.message}');
+      debugPrint('LOGIN ERROR: ${e.code}');
+      debugPrint('MESSAGE: ${e.message}');
 
       if (!mounted) return;
 
@@ -86,12 +97,12 @@ class _LoginScreenState extends State<LoginScreen> {
           message = 'Too many attempts. Please try again later.';
           break;
         case 'network-request-failed':
-          message = 'Check your internet connection.';
+          message = 'Please check your internet connection.';
           break;
         case 'invalid-credential':
         case 'wrong-password':
         case 'user-not-found':
-          message = 'Unable to sign in. Check your login details.';
+          message = 'Incorrect email or password.';
           break;
         default:
           message = 'Login failed: ${e.code}';
@@ -100,7 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: danger,
+          backgroundColor: dangerRed,
         ),
       );
     } catch (e) {
@@ -109,54 +120,126 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Something went wrong: $e'),
-          backgroundColor: danger,
+        const SnackBar(
+          content: Text('Something went wrong. Please try again.'),
+          backgroundColor: dangerRed,
         ),
       );
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
   }
 
+  // ======================================================
+  // FORGOT PASSWORD
+  // ======================================================
+
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email address first.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Password reset email sent. Please check your inbox.',
+          ),
+          backgroundColor: primaryTeal,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      String message = 'Unable to send password reset email.';
+
+      if (e.code == 'invalid-email') {
+        message = 'Please enter a valid email address.';
+      } else if (e.code == 'user-not-found') {
+        message = 'No account found with this email address.';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: dangerRed,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Something went wrong. Please try again.'),
+          backgroundColor: dangerRed,
+        ),
+      );
+    }
+  }
+
+  // ======================================================
   // INPUT DECORATION
-  InputDecoration inputDecoration(String hint, IconData icon) {
+  // ======================================================
+
+  InputDecoration _inputDecoration(
+      String hint,
+      IconData icon,
+      ) {
     return InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(
-        color: muted,
+        color: textGrey,
         fontSize: 14,
       ),
       prefixIcon: Icon(
         icon,
-        color: rust,
+        color: primaryTeal,
         size: 21,
       ),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(
-        horizontal: 18,
+        horizontal: 17,
         vertical: 19,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: border),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: borderGrey),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: border),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: borderGrey),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(
-          color: rust,
+          color: primaryTeal,
           width: 1.5,
         ),
       ),
     );
   }
+
+  // ======================================================
+  // DISPOSE
+  // ======================================================
 
   @override
   void dispose() {
@@ -165,104 +248,113 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  // ======================================================
+  // BUILD UI
+  // ======================================================
+
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      // Intercept Android system back button
-      onWillPop: () async {
-        _goBackToLoginSelection();
-        return false;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          _goBack();
+        }
       },
       child: Scaffold(
-        backgroundColor: background,
+        backgroundColor: pageBackground,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(
                 horizontal: 25,
-                vertical: 20,
+                vertical: 18,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // BACK BUTTON
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      onPressed: _goBackToLoginSelection,
-                      icon: const Icon(
-                        Icons.arrow_back_rounded,
-                        color: ink,
-                        size: 26,
-                      ),
-                      tooltip: 'Back to role selection',
+
+                  IconButton(
+                    onPressed: _goBack,
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: textDark,
+                      size: 25,
                     ),
+                    tooltip: 'Back',
                   ),
 
                   const SizedBox(height: 15),
 
-                  // LOGO
-                  Row(
-                    children: [
-                      Container(
-                        height: 49,
-                        width: 49,
-                        decoration: BoxDecoration(
-                          color: rust,
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                        child: const Icon(
-                          Icons.pets_rounded,
-                          color: Colors.white,
-                          size: 27,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ResQ',
-                            style: TextStyle(
-                              fontSize: 27,
-                              fontWeight: FontWeight.w800,
-                              color: ink,
-                              letterSpacing: -1,
-                            ),
+                  // RESQ LOGO
+
+                  Center(
+                    child: Column(
+                      children: [
+                        Container(
+                          height: 75,
+                          width: 75,
+                          decoration: BoxDecoration(
+                            color: primaryTeal,
+                            borderRadius: BorderRadius.circular(22),
+                            boxShadow: [
+                              BoxShadow(
+                                color: primaryTeal.withValues(alpha: 0.2),
+                                blurRadius: 15,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
                           ),
-                          Text(
-                            'CARE. RESCUE. CONNECT.',
-                            style: TextStyle(
-                              fontSize: 9,
-                              letterSpacing: 1.3,
-                              fontWeight: FontWeight.w600,
-                              color: muted,
-                            ),
+                          child: const Icon(
+                            Icons.pets_rounded,
+                            color: Colors.white,
+                            size: 39,
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'ResQ',
+                          style: TextStyle(
+                            fontSize: 29,
+                            fontWeight: FontWeight.bold,
+                            color: textDark,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                        const Text(
+                          'CARE. RESCUE. CONNECT.',
+                          style: TextStyle(
+                            fontSize: 10,
+                            letterSpacing: 1.5,
+                            color: textGrey,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
 
-                  const SizedBox(height: 55),
+                  const SizedBox(height: 42),
 
                   // WELCOME SECTION
+
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 13,
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: paleRust,
+                      color: lightTeal,
                       borderRadius: BorderRadius.circular(30),
                     ),
                     child: const Text(
-                      'WELCOME BACK',
+                      'USER LOGIN',
                       style: TextStyle(
-                        color: rust,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.5,
+                        color: primaryTeal,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.3,
                       ),
                     ),
                   ),
@@ -270,66 +362,72 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 17),
 
                   const Text(
-                    'Good to see\nyou again.',
+                    'Welcome\nback!',
                     style: TextStyle(
-                      fontSize: 37,
+                      fontSize: 36,
                       height: 1.12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1.2,
-                      color: ink,
+                      fontWeight: FontWeight.bold,
+                      color: textDark,
+                      letterSpacing: -1,
                     ),
                   ),
 
-                  const SizedBox(height: 13),
+                  const SizedBox(height: 12),
 
                   const Text(
-                    'Sign in to continue making a difference\n'
-                        'in the lives of animals.',
+                    'Sign in to your ResQ account and continue '
+                        'helping animals in need.',
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.6,
-                      color: muted,
+                      color: textGrey,
                     ),
                   ),
 
-                  const SizedBox(height: 37),
+                  const SizedBox(height: 32),
 
-                  // EMAIL
+                  // EMAIL LABEL
+
                   const Text(
-                    'Email address',
+                    'Email Address',
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: ink,
+                      fontWeight: FontWeight.bold,
+                      color: textDark,
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 9),
+
+                  // EMAIL FIELD
 
                   TextField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     autocorrect: false,
-                    decoration: inputDecoration(
+                    decoration: _inputDecoration(
                       'Enter your email address',
                       Icons.email_outlined,
                     ),
                   ),
 
-                  const SizedBox(height: 23),
+                  const SizedBox(height: 21),
 
-                  // PASSWORD
+                  // PASSWORD LABEL
+
                   const Text(
                     'Password',
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: ink,
+                      fontWeight: FontWeight.bold,
+                      color: textDark,
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 9),
+
+                  // PASSWORD FIELD
 
                   TextField(
                     controller: _passwordController,
@@ -337,7 +435,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     autocorrect: false,
                     enableSuggestions: false,
                     textInputAction: TextInputAction.done,
-                    decoration: inputDecoration(
+                    onSubmitted: (_) => login(),
+                    decoration: _inputDecoration(
                       'Enter your password',
                       Icons.lock_outline_rounded,
                     ).copyWith(
@@ -351,30 +450,45 @@ class _LoginScreenState extends State<LoginScreen> {
                           _showPassword
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: muted,
-                          size: 21,
+                          color: textGrey,
                         ),
                       ),
                     ),
-                    onSubmitted: (_) => login(),
                   ),
 
-                  const SizedBox(height: 32),
+                  // FORGOT PASSWORD
+
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _isLoading ? null : _resetPassword,
+                      child: const Text(
+                        'Forgot Password?',
+                        style: TextStyle(
+                          color: primaryTeal,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
 
                   // LOGIN BUTTON
+
                   SizedBox(
                     width: double.infinity,
-                    height: 57,
+                    height: 55,
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : login,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: rust,
+                        backgroundColor: primaryTeal,
                         foregroundColor: Colors.white,
                         disabledBackgroundColor:
-                        rust.withValues(alpha: 0.6),
+                        primaryTeal.withValues(alpha: 0.6),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                       child: _isLoading
@@ -390,10 +504,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'Sign in',
+                            'Sign In',
                             style: TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                           SizedBox(width: 10),
@@ -406,9 +520,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 25),
 
                   // REGISTER LINK
+
                   Center(
                     child: Wrap(
                       alignment: WrapAlignment.center,
@@ -416,7 +531,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const Text(
                           'New to ResQ? ',
                           style: TextStyle(
-                            color: muted,
+                            color: textGrey,
                             fontSize: 14,
                           ),
                         ),
@@ -425,16 +540,17 @@ class _LoginScreenState extends State<LoginScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const RegisterScreen(),
+                                builder: (_) =>
+                                const RegisterScreen(),
                               ),
                             );
                           },
                           child: const Text(
                             'Create an account',
                             style: TextStyle(
-                              color: rust,
+                              color: primaryTeal,
                               fontSize: 14,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
@@ -442,23 +558,24 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 45),
+                  const SizedBox(height: 38),
 
                   // FOOTER
+
                   const Center(
                     child: Column(
                       children: [
                         Icon(
                           Icons.favorite_rounded,
-                          color: rust,
-                          size: 19,
+                          color: primaryTeal,
+                          size: 20,
                         ),
                         SizedBox(height: 9),
                         Text(
                           'A little care goes a long way.',
                           style: TextStyle(
+                            color: textGrey,
                             fontSize: 12,
-                            color: muted,
                             fontStyle: FontStyle.italic,
                           ),
                         ),

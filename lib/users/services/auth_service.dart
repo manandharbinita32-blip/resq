@@ -8,8 +8,7 @@ class AuthService {
   User? get currentUser => _auth.currentUser;
 
   // Listen to authentication changes
-  Stream<User?> get authStateChanges =>
-      _auth.authStateChanges();
+  Stream<User?> get authStateChanges => _auth.authStateChanges();
 
   // Register a new user
   Future<UserCredential> signUp({
@@ -30,6 +29,15 @@ class AuthService {
     return await _auth.signInWithEmailAndPassword(
       email: email.trim(),
       password: password,
+    );
+  }
+
+  // Reset password using Firebase email
+  Future<void> resetPassword({
+    required String email,
+  }) async {
+    await _auth.sendPasswordResetEmail(
+      email: email.trim(),
     );
   }
 

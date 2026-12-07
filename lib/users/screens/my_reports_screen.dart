@@ -1,4 +1,6 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -17,8 +19,12 @@ class MyReportsScreen extends StatelessWidget {
   Color getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'rescued':
+      case 'recovered':
         return const Color(0xFF477A61);
       case 'rescue in progress':
+      case 'on the way':
+      case 'assigned':
+      case 'treatment':
         return const Color(0xFFB47B35);
       default:
         return rust;
@@ -28,8 +34,12 @@ class MyReportsScreen extends StatelessWidget {
   Color getStatusBackground(String status) {
     switch (status.toLowerCase()) {
       case 'rescued':
+      case 'recovered':
         return const Color(0xFFE8F0E9);
       case 'rescue in progress':
+      case 'on the way':
+      case 'assigned':
+      case 'treatment':
         return const Color(0xFFF6EDDF);
       default:
         return paleRust;
@@ -39,7 +49,6 @@ class MyReportsScreen extends StatelessWidget {
   IconData getAnimalIcon(String animal) {
     switch (animal.toLowerCase()) {
       case 'cat':
-        return Icons.pets_rounded;
       case 'dog':
         return Icons.pets_rounded;
       default:
@@ -54,9 +63,7 @@ class MyReportsScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: paleRust,
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(
-          color: const Color(0xFFE7D5C9),
-        ),
+        border: Border.all(color: const Color(0xFFE7D5C9)),
       ),
       child: Row(
         children: [
@@ -226,6 +233,62 @@ class MyReportsScreen extends StatelessWidget {
     );
   }
 
+  Widget buildReportImage(Map<String, dynamic> report) {
+    final photoUrl = report['photoUrl']?.toString() ?? '';
+    final imageBase64 = report['imageBase64']?.toString() ?? '';
+
+    if (photoUrl.isNotEmpty) {
+      return Image.network(
+        photoUrl,
+        width: double.infinity,
+        height: 190,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return buildImagePlaceholder();
+        },
+      );
+    }
+
+    if (imageBase64.isNotEmpty) {
+      try {
+        final cleanedBase64 = imageBase64.contains(',')
+            ? imageBase64.split(',').last
+            : imageBase64;
+
+        final bytes = base64Decode(cleanedBase64);
+
+        return Image.memory(
+          bytes,
+          width: double.infinity,
+          height: 190,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return buildImagePlaceholder();
+          },
+        );
+      } catch (_) {
+        return buildImagePlaceholder();
+      }
+    }
+
+    return buildImagePlaceholder();
+  }
+
+  Widget buildImagePlaceholder() {
+    return Container(
+      height: 92,
+      width: double.infinity,
+      color: const Color(0xFFF5F0EA),
+      child: const Center(
+        child: Icon(
+          Icons.pets_rounded,
+          color: Color(0xFFD3B5A5),
+          size: 35,
+        ),
+      ),
+    );
+  }
+
   Widget buildReportCard(
       Map<String, dynamic> report,
       int index,
@@ -245,16 +308,23 @@ class MyReportsScreen extends StatelessWidget {
     final status =
         report['status']?.toString() ?? 'Reported';
 
-    final photoUrl =
-        report['photoUrl']?.toString() ?? '';
+    final timestamp = report['createdAt'];
 
-    final timestamp = report['createdAt'] as Timestamp?;
+    String date = 'Date unavailable';
 
-    final date = timestamp == null
-        ? 'Date unavailable'
-        : '${timestamp.toDate().day.toString().padLeft(2, '0')}/'
-        '${timestamp.toDate().month.toString().padLeft(2, '0')}/'
-        '${timestamp.toDate().year}';
+    if (timestamp is Timestamp) {
+      final submittedDate = timestamp.toDate();
+
+      date =
+      '${submittedDate.day.toString().padLeft(2, '0')}/'
+          '${submittedDate.month.toString().padLeft(2, '0')}/'
+          '${submittedDate.year}';
+    } else if (timestamp is DateTime) {
+      date =
+      '${timestamp.day.toString().padLeft(2, '0')}/'
+          '${timestamp.month.toString().padLeft(2, '0')}/'
+          '${timestamp.year}';
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 17),
@@ -267,54 +337,7 @@ class MyReportsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (photoUrl.isNotEmpty)
-            Image.network(
-              photoUrl,
-              width: double.infinity,
-              height: 190,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) return child;
-
-                return Container(
-                  height: 190,
-                  color: paleRust,
-                  child: const Center(
-                    child: CircularProgressIndicator(
-                      color: rust,
-                      strokeWidth: 2,
-                    ),
-                  ),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  height: 150,
-                  color: paleRust,
-                  child: const Center(
-                    child: Icon(
-                      Icons.pets_rounded,
-                      size: 43,
-                      color: rust,
-                    ),
-                  ),
-                );
-              },
-            )
-          else
-            Container(
-              height: 92,
-              width: double.infinity,
-              color: const Color(0xFFF5F0EA),
-              child: const Center(
-                child: Icon(
-                  Icons.pets_rounded,
-                  color: Color(0xFFD3B5A5),
-                  size: 35,
-                ),
-              ),
-            ),
-
+          buildReportImage(report),
           Padding(
             padding: const EdgeInsets.all(17),
             child: Column(
@@ -369,14 +392,9 @@ class MyReportsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 19),
-                const Divider(
-                  color: softGrey,
-                  height: 1,
-                ),
+                const Divider(color: softGrey, height: 1),
                 const SizedBox(height: 15),
-
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -398,9 +416,7 @@ class MyReportsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 12),
-
                 Row(
                   children: [
                     const Icon(
@@ -418,7 +434,6 @@ class MyReportsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 if (description.isNotEmpty) ...[
                   const SizedBox(height: 17),
                   const Text(
@@ -440,9 +455,7 @@ class MyReportsScreen extends StatelessWidget {
                     ),
                   ),
                 ],
-
                 const SizedBox(height: 14),
-
                 Row(
                   children: [
                     const Icon(
@@ -511,7 +524,7 @@ class MyReportsScreen extends StatelessWidget {
         )
             : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance
-              .collection('reports')
+              .collection('animal_reports')
               .where('userId', isEqualTo: user.uid)
               .snapshots(),
           builder: (context, snapshot) {
@@ -525,15 +538,19 @@ class MyReportsScreen extends StatelessWidget {
             }
 
             if (snapshot.hasError) {
-              return const Center(
+              debugPrint(
+                'MY REPORTS FIRESTORE ERROR: ${snapshot.error}',
+              );
+
+              return Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Text(
-                    'Unable to load reports. Please try again.',
+                    'Unable to load reports.\n${snapshot.error}',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: muted,
-                      fontSize: 14,
+                      fontSize: 13,
                     ),
                   ),
                 ),
@@ -542,11 +559,15 @@ class MyReportsScreen extends StatelessWidget {
 
             final reports = snapshot.data?.docs.toList() ?? [];
 
+            debugPrint('MY REPORTS UID: ${user.uid}');
+            debugPrint('MY REPORTS COUNT: ${reports.length}');
+
             reports.sort((a, b) {
               final dateA = a.data()['createdAt'];
               final dateB = b.data()['createdAt'];
 
-              if (dateA is Timestamp && dateB is Timestamp) {
+              if (dateA is Timestamp &&
+                  dateB is Timestamp) {
                 return dateB.compareTo(dateA);
               }
 
@@ -562,16 +583,12 @@ class MyReportsScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     buildHeader(0),
-                    const Expanded(
-                      child: SizedBox(),
-                    ),
+                    const Expanded(child: SizedBox()),
                     Expanded(
                       flex: 4,
                       child: buildEmptyState(),
                     ),
-                    const Expanded(
-                      child: SizedBox(),
-                    ),
+                    const Expanded(child: SizedBox()),
                   ],
                 ),
               );
@@ -587,7 +604,6 @@ class MyReportsScreen extends StatelessWidget {
               children: [
                 buildHeader(reports.length),
                 const SizedBox(height: 25),
-
                 Row(
                   children: [
                     const Text(
@@ -611,9 +627,7 @@ class MyReportsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 15),
-
                 ...List.generate(
                   reports.length,
                       (index) => buildReportCard(

@@ -10,7 +10,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   try {
-    // Reuse Firebase if it has already been initialized.
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
@@ -18,7 +17,9 @@ Future<void> main() async {
     }
 
     debugPrint('Firebase initialized successfully');
-    debugPrint('Firebase Project: ${Firebase.app().options.projectId}');
+    debugPrint(
+      'Firebase Project: ${Firebase.app().options.projectId}',
+    );
 
     runApp(const ResQApp());
   } catch (e, stackTrace) {

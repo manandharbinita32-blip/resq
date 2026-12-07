@@ -8,6 +8,26 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 
+// =======================================================
+// RESQ USER THEME
+// =======================================================
+
+const String backendUrl = 'http://10.0.2.2:3000';
+
+const Color reportBackground = Color(0xFFF3F6F3);
+const Color reportGreen = Color(0xFF185B45);
+const Color reportDark = Color(0xFF123F33);
+const Color reportTeal = Color(0xFF397D83);
+const Color reportMuted = Color(0xFF718078);
+const Color reportLight = Color(0xFFE8F3ED);
+const Color reportTealLight = Color(0xFFE5F0EF);
+const Color reportWhite = Colors.white;
+const Color reportBorder = Color(0xFFE2EAE5);
+
+// =======================================================
+// REPORT SCREEN
+// =======================================================
+
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
 
@@ -16,14 +36,6 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  static const Color background = Color(0xFFF8F6F1);
-  static const Color ink = Color(0xFF252923);
-  static const Color muted = Color(0xFF85877F);
-  static const Color rust = Color(0xFFB66F52);
-  static const Color paleRust = Color(0xFFF0E5DD);
-  static const Color white = Colors.white;
-  static const Color softGrey = Color(0xFFEAE8E2);
-
   static const String cloudName = 'h0wfxxpq';
   static const String uploadPreset = 'resq_reports';
 
@@ -50,6 +62,63 @@ class _ReportScreenState extends State<ReportScreen> {
     super.dispose();
   }
 
+  // =====================================================
+  // GET ANIMAL TYPE
+  // =====================================================
+
+  String getAnimalType() {
+    return selectedAnimal == 'Other'
+        ? otherAnimalController.text.trim()
+        : selectedAnimal;
+  }
+
+  // =====================================================
+  // GET ANIMAL CONDITION
+  // =====================================================
+
+  String getAnimalCondition() {
+    return selectedCondition == 'Other'
+        ? otherConditionController.text.trim()
+        : selectedCondition;
+  }
+
+  // =====================================================
+  // SAVE REPORT TO MYSQL THROUGH NODE.JS
+  // =====================================================
+
+  Future<void> saveReportToMySQL({
+    required String firebaseUid,
+    required String animalType,
+    required String condition,
+    required String location,
+    required String description,
+  }) async {
+    final response = await http
+        .post(
+      Uri.parse('$backendUrl/api/reports'),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'firebase_uid': firebaseUid,
+        'title': '$animalType - $condition',
+        'description': description,
+        'location': location,
+      }),
+    )
+        .timeout(const Duration(seconds: 20));
+
+    if (response.statusCode != 201) {
+      throw Exception('MySQL save failed: ${response.body}');
+    }
+
+    debugPrint('MySQL report saved: ${response.body}');
+  }
+
+  // =====================================================
+  // PICK IMAGE
+  // =====================================================
+
   Future<void> pickImage() async {
     try {
       final XFile? image = await imagePicker.pickImage(
@@ -66,10 +135,16 @@ class _ReportScreenState extends State<ReportScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not select photo: $error')),
+        SnackBar(
+          content: Text('Could not select photo: $error'),
+        ),
       );
     }
   }
+
+  // =====================================================
+  // CLOUDINARY IMAGE UPLOAD
+  // =====================================================
 
   Future<String> uploadImageToCloudinary() async {
     if (selectedImage == null) return '';
@@ -98,6 +173,10 @@ class _ReportScreenState extends State<ReportScreen> {
 
     throw Exception('Cloudinary upload failed: $responseBody');
   }
+
+  // =====================================================
+  // SUBMIT REPORT
+  // =====================================================
 
   Future<void> submitReport() async {
     if (locationController.text.trim().isEmpty ||
@@ -128,26 +207,46 @@ class _ReportScreenState extends State<ReportScreen> {
     setState(() => isSubmitting = true);
 
     try {
+      final animalType = getAnimalType();
+      final condition = getAnimalCondition();
+      final location = locationController.text.trim();
+      final description = descriptionController.text.trim();
+
+      // Upload photo to Cloudinary.
       String photoUrl = '';
 
       if (selectedImage != null) {
         photoUrl = await uploadImageToCloudinary();
       }
 
-      await FirebaseFirestore.instance.collection('reports').add({
+      // SAVE REPORT TO FIRESTORE.
+      // IMPORTANT: This collection matches your Firebase rules.
+      final firestoreResult =
+      await FirebaseFirestore.instance
+          .collection('animal_reports')
+          .add({
         'userId': user.uid,
-        'animalType': selectedAnimal == 'Other'
-            ? otherAnimalController.text.trim()
-            : selectedAnimal,
-        'condition': selectedCondition == 'Other'
-            ? otherConditionController.text.trim()
-            : selectedCondition,
-        'location': locationController.text.trim(),
-        'description': descriptionController.text.trim(),
+        'animalType': animalType,
+        'condition': condition,
+        'location': location,
+        'description': description,
         'photoUrl': photoUrl,
         'status': 'Reported',
         'createdAt': FieldValue.serverTimestamp(),
       });
+
+      debugPrint(
+        'Firestore report saved: ${firestoreResult.id}',
+      );
+
+      // SAVE REPORT TO MYSQL THROUGH NODE.JS.
+      await saveReportToMySQL(
+        firebaseUid: user.uid,
+        animalType: animalType,
+        condition: condition,
+        location: location,
+        description: description,
+      );
 
       if (!mounted) return;
 
@@ -164,14 +263,24 @@ class _ReportScreenState extends State<ReportScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Your animal report was submitted successfully.'),
+          content: Text(
+            'Report submitted successfully to Firestore and MySQL!',
+          ),
+          backgroundColor: reportGreen,
         ),
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      debugPrint('REPORT SUBMISSION ERROR: $error');
+      debugPrintStack(stackTrace: stackTrace);
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to submit report: $error')),
+        SnackBar(
+          content: Text('Report submission error: $error'),
+          backgroundColor: Colors.red.shade700,
+          duration: const Duration(seconds: 8),
+        ),
       );
     } finally {
       if (mounted) {
@@ -180,17 +289,17 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
-  // Smaller, lighter ResQ introduction banner
+  // =====================================================
+  // HEADER
+  // =====================================================
+
   Widget buildHeader() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
-        color: paleRust,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(
-          color: const Color(0xFFE7D5C9),
-        ),
+        color: reportGreen,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         children: [
@@ -201,7 +310,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 const Text(
                   'RESQ COMMUNITY',
                   style: TextStyle(
-                    color: rust,
+                    color: Colors.white70,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 2,
@@ -211,18 +320,17 @@ class _ReportScreenState extends State<ReportScreen> {
                 const Text(
                   'Help an animal\nin need.',
                   style: TextStyle(
-                    color: ink,
-                    fontSize: 27,
+                    color: reportWhite,
+                    fontSize: 28,
                     height: 1.15,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.7,
                   ),
                 ),
                 const SizedBox(height: 9),
                 const Text(
-                  'Share the details and help connect an animal with care.',
+                  'Your report can connect an animal with the help it needs.',
                   style: TextStyle(
-                    color: Color(0xFF77766F),
+                    color: Colors.white70,
                     fontSize: 13,
                     height: 1.5,
                   ),
@@ -232,22 +340,26 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
           const SizedBox(width: 10),
           Container(
-            height: 64,
-            width: 64,
+            height: 65,
+            width: 65,
             decoration: BoxDecoration(
-              color: white.withValues(alpha: 0.75),
+              color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(18),
             ),
             child: const Icon(
               Icons.pets_rounded,
-              color: rust,
-              size: 34,
+              color: reportWhite,
+              size: 35,
             ),
           ),
         ],
       ),
     );
   }
+
+  // =====================================================
+  // STEP INDICATOR
+  // =====================================================
 
   Widget buildStepIndicator() {
     final steps = [
@@ -263,9 +375,9 @@ class _ReportScreenState extends State<ReportScreen> {
         vertical: 16,
       ),
       decoration: BoxDecoration(
-        color: white,
+        color: reportWhite,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: softGrey),
+        border: Border.all(color: reportBorder),
       ),
       child: Row(
         children: List.generate(steps.length, (index) {
@@ -274,18 +386,18 @@ class _ReportScreenState extends State<ReportScreen> {
               children: [
                 Text(
                   steps[index][0],
-                  style: TextStyle(
-                    color: index == 0 ? rust : muted,
+                  style: const TextStyle(
+                    color: reportGreen,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Container(
-                  height: 3,
+                  height: 4,
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   decoration: BoxDecoration(
-                    color: index == 0 ? rust : softGrey,
+                    color: reportGreen,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -294,10 +406,9 @@ class _ReportScreenState extends State<ReportScreen> {
                   steps[index][1],
                   maxLines: 1,
                   style: const TextStyle(
-                    color: muted,
+                    color: reportMuted,
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
                   ),
                 ),
               ],
@@ -308,6 +419,10 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // =====================================================
+  // SECTION HEADING
+  // =====================================================
+
   Widget sectionHeading(
       String number,
       String title,
@@ -316,20 +431,19 @@ class _ReportScreenState extends State<ReportScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 13),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            height: 42,
-            width: 42,
+            height: 43,
+            width: 43,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: paleRust,
+              color: reportLight,
               borderRadius: BorderRadius.circular(13),
             ),
             child: Text(
               number,
               style: const TextStyle(
-                color: rust,
+                color: reportGreen,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),
@@ -343,17 +457,16 @@ class _ReportScreenState extends State<ReportScreen> {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: ink,
+                    color: reportDark,
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    color: muted,
+                    color: reportMuted,
                     fontSize: 12,
                   ),
                 ),
@@ -365,6 +478,10 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // =====================================================
+  // PHOTO UPLOAD
+  // =====================================================
+
   Widget buildPhotoUpload() {
     return GestureDetector(
       onTap: isSubmitting ? null : pickImage,
@@ -372,10 +489,10 @@ class _ReportScreenState extends State<ReportScreen> {
         width: double.infinity,
         height: 205,
         decoration: BoxDecoration(
-          color: const Color(0xFFF1EAE3),
+          color: reportTealLight,
           borderRadius: BorderRadius.circular(19),
           border: Border.all(
-            color: const Color(0xFFE3D2C6),
+            color: const Color(0xFFC9DEDB),
             width: 1.2,
           ),
         ),
@@ -388,7 +505,7 @@ class _ReportScreenState extends State<ReportScreen> {
               child: Icon(
                 Icons.pets_rounded,
                 size: 92,
-                color: rust.withValues(alpha: 0.10),
+                color: reportGreen.withValues(alpha: 0.10),
               ),
             ),
             Center(
@@ -399,12 +516,12 @@ class _ReportScreenState extends State<ReportScreen> {
                     height: 59,
                     width: 59,
                     decoration: BoxDecoration(
-                      color: white,
+                      color: reportWhite,
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: const Icon(
                       Icons.add_a_photo_outlined,
-                      color: rust,
+                      color: reportGreen,
                       size: 27,
                     ),
                   ),
@@ -412,7 +529,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   const Text(
                     'Add an animal photo',
                     style: TextStyle(
-                      color: ink,
+                      color: reportDark,
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                     ),
@@ -421,7 +538,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   const Text(
                     'Choose a clear photo from your gallery',
                     style: TextStyle(
-                      color: muted,
+                      color: reportMuted,
                       fontSize: 12,
                     ),
                   ),
@@ -432,13 +549,13 @@ class _ReportScreenState extends State<ReportScreen> {
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: rust,
+                      color: reportGreen,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text(
                       'CHOOSE PHOTO',
                       style: TextStyle(
-                        color: white,
+                        color: reportWhite,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1,
@@ -469,12 +586,12 @@ class _ReportScreenState extends State<ReportScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(9),
                     decoration: const BoxDecoration(
-                      color: white,
+                      color: reportWhite,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.close,
-                      color: ink,
+                      color: reportDark,
                       size: 19,
                     ),
                   ),
@@ -491,7 +608,7 @@ class _ReportScreenState extends State<ReportScreen> {
                     'Tap to change photo',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: white,
+                      color: reportWhite,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -505,19 +622,27 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // =====================================================
+  // FORM LABEL
+  // =====================================================
+
   Widget fieldLabel(String label) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Text(
         label,
         style: const TextStyle(
-          color: ink,
+          color: reportDark,
           fontSize: 14,
           fontWeight: FontWeight.w700,
         ),
       ),
     );
   }
+
+  // =====================================================
+  // INPUT DECORATION
+  // =====================================================
 
   InputDecoration fieldDecoration(
       String hint,
@@ -526,16 +651,16 @@ class _ReportScreenState extends State<ReportScreen> {
     return InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(
-        color: muted,
+        color: reportMuted,
         fontSize: 13,
       ),
       prefixIcon: Icon(
         icon,
-        color: rust,
+        color: reportGreen,
         size: 21,
       ),
       filled: true,
-      fillColor: background,
+      fillColor: reportBackground,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 15,
         vertical: 17,
@@ -546,30 +671,38 @@ class _ReportScreenState extends State<ReportScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: softGrey),
+        borderSide: const BorderSide(color: reportBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
         borderSide: const BorderSide(
-          color: rust,
+          color: reportGreen,
           width: 1.5,
         ),
       ),
     );
   }
 
+  // =====================================================
+  // FORM PANEL
+  // =====================================================
+
   Widget formPanel({required Widget child}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: white,
+        color: reportWhite,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: softGrey),
+        border: Border.all(color: reportBorder),
       ),
       child: child,
     );
   }
+
+  // =====================================================
+  // OTHER FIELD
+  // =====================================================
 
   Widget buildOtherField(
       String label,
@@ -584,6 +717,7 @@ class _ReportScreenState extends State<ReportScreen> {
           fieldLabel(label),
           TextField(
             controller: controller,
+            enabled: !isSubmitting,
             decoration: fieldDecoration(
               hint,
               Icons.edit_outlined,
@@ -594,6 +728,10 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // =====================================================
+  // ANIMAL DETAILS
+  // =====================================================
+
   Widget buildAnimalDetails() {
     return formPanel(
       child: Column(
@@ -601,7 +739,7 @@ class _ReportScreenState extends State<ReportScreen> {
         children: [
           fieldLabel('What animal did you find?'),
           DropdownButtonFormField<String>(
-            value: selectedAnimal,
+            initialValue: selectedAnimal,
             isExpanded: true,
             decoration: fieldDecoration(
               'Select animal',
@@ -615,7 +753,9 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
             )
                 .toList(),
-            onChanged: (value) {
+            onChanged: isSubmitting
+                ? null
+                : (value) {
               if (value != null) {
                 setState(() => selectedAnimal = value);
               }
@@ -630,7 +770,7 @@ class _ReportScreenState extends State<ReportScreen> {
           const SizedBox(height: 21),
           fieldLabel('What is the animal\'s condition?'),
           DropdownButtonFormField<String>(
-            value: selectedCondition,
+            initialValue: selectedCondition,
             isExpanded: true,
             decoration: fieldDecoration(
               'Select condition',
@@ -651,7 +791,9 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
             )
                 .toList(),
-            onChanged: (value) {
+            onChanged: isSubmitting
+                ? null
+                : (value) {
               if (value != null) {
                 setState(() => selectedCondition = value);
               }
@@ -668,6 +810,10 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // =====================================================
+  // LOCATION
+  // =====================================================
+
   Widget buildLocation() {
     return formPanel(
       child: Column(
@@ -676,6 +822,7 @@ class _ReportScreenState extends State<ReportScreen> {
           fieldLabel('Where did you find the animal?'),
           TextField(
             controller: locationController,
+            enabled: !isSubmitting,
             decoration: fieldDecoration(
               'Enter street, area or landmark',
               Icons.location_on_outlined,
@@ -686,7 +833,7 @@ class _ReportScreenState extends State<ReportScreen> {
             children: [
               Icon(
                 Icons.info_outline_rounded,
-                color: muted,
+                color: reportMuted,
                 size: 15,
               ),
               SizedBox(width: 6),
@@ -694,7 +841,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 child: Text(
                   'Add a nearby landmark to help rescuers find the animal.',
                   style: TextStyle(
-                    color: muted,
+                    color: reportMuted,
                     fontSize: 11,
                     height: 1.4,
                   ),
@@ -707,6 +854,10 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // =====================================================
+  // DESCRIPTION
+  // =====================================================
+
   Widget buildDescription() {
     return formPanel(
       child: Column(
@@ -715,17 +866,18 @@ class _ReportScreenState extends State<ReportScreen> {
           fieldLabel('Tell us what happened'),
           TextField(
             controller: descriptionController,
+            enabled: !isSubmitting,
             maxLines: 5,
             decoration: InputDecoration(
               hintText:
               'Describe the animal, its condition and the help it needs...',
               hintStyle: const TextStyle(
-                color: muted,
+                color: reportMuted,
                 fontSize: 13,
                 height: 1.5,
               ),
               filled: true,
-              fillColor: background,
+              fillColor: reportBackground,
               contentPadding: const EdgeInsets.all(15),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(13),
@@ -733,12 +885,12 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(13),
-                borderSide: const BorderSide(color: softGrey),
+                borderSide: const BorderSide(color: reportBorder),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(13),
                 borderSide: const BorderSide(
-                  color: rust,
+                  color: reportGreen,
                   width: 1.5,
                 ),
               ),
@@ -749,6 +901,10 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // =====================================================
+  // SUBMIT BUTTON
+  // =====================================================
+
   Widget buildSubmitButton() {
     return SizedBox(
       width: double.infinity,
@@ -756,9 +912,10 @@ class _ReportScreenState extends State<ReportScreen> {
       child: ElevatedButton(
         onPressed: isSubmitting ? null : submitReport,
         style: ElevatedButton.styleFrom(
-          backgroundColor: rust,
-          foregroundColor: white,
-          disabledBackgroundColor: rust.withValues(alpha: 0.5),
+          backgroundColor: reportGreen,
+          foregroundColor: reportWhite,
+          disabledBackgroundColor:
+          reportGreen.withValues(alpha: 0.5),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -772,15 +929,20 @@ class _ReportScreenState extends State<ReportScreen> {
                 height: 20,
                 width: 20,
                 child: CircularProgressIndicator(
-                  color: white,
+                  color: reportWhite,
                   strokeWidth: 2,
                 ),
               )
             else
-              const Icon(Icons.arrow_forward_rounded, size: 20),
+              const Icon(
+                Icons.arrow_forward_rounded,
+                size: 20,
+              ),
             const SizedBox(width: 10),
             Text(
-              isSubmitting ? 'Submitting report...' : 'Submit animal report',
+              isSubmitting
+                  ? 'Submitting report...'
+                  : 'Submit animal report',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
@@ -792,29 +954,32 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // =====================================================
+  // MAIN BUILD
+  // =====================================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: reportBackground,
       appBar: AppBar(
-        backgroundColor: background,
-        foregroundColor: ink,
+        backgroundColor: reportWhite,
+        foregroundColor: reportDark,
         elevation: 0,
-        surfaceTintColor: background,
+        surfaceTintColor: reportWhite,
         titleSpacing: 20,
         title: const Text(
           'Report an Animal',
           style: TextStyle(
-            color: ink,
-            fontSize: 23,
+            color: reportDark,
+            fontSize: 21,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
           ),
         ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 35),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 35),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -853,7 +1018,7 @@ class _ReportScreenState extends State<ReportScreen> {
               sectionHeading(
                 '04',
                 'What happened?',
-                'Share any important details about the situation.',
+                'Share important details about the situation.',
               ),
               buildDescription(),
 
@@ -865,7 +1030,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 child: Text(
                   'Every small action can make a difference.',
                   style: TextStyle(
-                    color: muted,
+                    color: reportMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),

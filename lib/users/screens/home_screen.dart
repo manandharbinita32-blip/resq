@@ -9,13 +9,25 @@ import 'directory_screen.dart';
 import 'adoption_screen.dart';
 import 'my_reports_screen.dart';
 
-const Color background = Color(0xFFF8F6F1);
-const Color ink = Color(0xFF252923);
-const Color muted = Color(0xFF85877F);
-const Color rust = Color(0xFFB66F52);
-const Color paleRust = Color(0xFFF0E5DD);
+// =======================================================
+// RESQ USER THEME
+// =======================================================
+
+const Color background = Color(0xFFF3F6F3);
+const Color ink = Color(0xFF123F33);
+const Color muted = Color(0xFF718078);
+const Color rust = Color(0xFF185B45);
+const Color paleRust = Color(0xFFE8F3ED);
 const Color white = Colors.white;
-const Color softGrey = Color(0xFFEAE8E2);
+const Color softGrey = Color(0xFFE2EAE5);
+
+const Color userTeal = Color(0xFF397D83);
+const Color userLightTeal = Color(0xFFE5F0EF);
+const Color userOrange = Color(0xFFD58A52);
+
+// =======================================================
+// USER HOME SCREEN
+// =======================================================
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -100,6 +112,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+// =======================================================
+// USER HOME DASHBOARD
+// =======================================================
+
 class HomeDashboard extends StatelessWidget {
   const HomeDashboard({super.key});
 
@@ -141,6 +157,10 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // TOP BAR
+  // =====================================================
+
   Widget buildTopBar() {
     return Row(
       children: [
@@ -156,7 +176,7 @@ class HomeDashboard extends StatelessWidget {
               TextSpan(text: 'ResQ'),
               TextSpan(
                 text: '.',
-                style: TextStyle(color: rust),
+                style: TextStyle(color: userOrange),
               ),
             ],
           ),
@@ -195,6 +215,10 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // INTRODUCTION
+  // =====================================================
+
   Widget buildIntroduction() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,12 +256,16 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // HERO BANNER
+  // =====================================================
+
   Widget buildHero(BuildContext context) {
     return Container(
       height: 235,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFFB9A99B),
+        color: const Color(0xFF78968A),
         borderRadius: BorderRadius.circular(21),
         image: const DecorationImage(
           image: NetworkImage(
@@ -313,6 +341,10 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // SECTION HEADING
+  // =====================================================
+
   Widget buildSectionHeading(String title, String subtitle) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,6 +370,10 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // SERVICE GRID
+  // =====================================================
+
   Widget buildServiceGrid(BuildContext context) {
     return Row(
       children: [
@@ -346,8 +382,8 @@ class HomeDashboard extends StatelessWidget {
             icon: Icons.medical_services_outlined,
             title: 'Veterinary',
             subtitle: 'Animal healthcare',
-            iconColor: const Color(0xFF77708E),
-            tileColor: const Color(0xFFEAE8F0),
+            iconColor: userTeal,
+            tileColor: userLightTeal,
             onTap: () {
               openScreen(context, const DirectoryScreen());
             },
@@ -372,8 +408,8 @@ class HomeDashboard extends StatelessWidget {
             icon: Icons.pets_outlined,
             title: 'Adoption',
             subtitle: 'Find a companion',
-            iconColor: const Color(0xFF657E70),
-            tileColor: const Color(0xFFE6EBE8),
+            iconColor: const Color(0xFF185B45),
+            tileColor: const Color(0xFFE8F3ED),
             onTap: () {
               openScreen(context, const AdoptionScreen());
             },
@@ -448,6 +484,10 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // QUICK ACTIONS
+  // =====================================================
+
   Widget buildQuickActions(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,8 +522,8 @@ class HomeDashboard extends StatelessWidget {
                 icon: Icons.assignment_outlined,
                 title: 'My reports',
                 subtitle: 'Track your submissions',
-                color: const Color(0xFF77708E),
-                tileColor: const Color(0xFFEAE8F0),
+                color: userTeal,
+                tileColor: userLightTeal,
                 onTap: () {
                   openScreen(context, const MyReportsScreen());
                 },
@@ -557,6 +597,10 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // RECENT REPORTS
+  // =====================================================
+
   Widget buildRecentReports(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
 
@@ -605,7 +649,7 @@ class HomeDashboard extends StatelessWidget {
         else
           StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance
-                .collection('reports')
+                .collection('animal_reports')
                 .where('userId', isEqualTo: user.uid)
                 .snapshots(),
             builder: (context, snapshot) {
@@ -655,6 +699,10 @@ class HomeDashboard extends StatelessWidget {
       ],
     );
   }
+
+  // =====================================================
+  // EMPTY REPORTS
+  // =====================================================
 
   Widget buildEmptyReports({String? message}) {
     return Container(
@@ -713,9 +761,14 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // REPORT CARD
+  // =====================================================
+
   Widget buildReportCard(Map<String, dynamic> data) {
     final animal = data['animalType']?.toString() ?? 'Animal';
-    final location = data['location']?.toString() ?? 'Location unavailable';
+    final location =
+        data['location']?.toString() ?? 'Location unavailable';
     final status = data['status']?.toString() ?? 'Reported';
     final photoUrl = data['photoUrl']?.toString() ?? '';
 
@@ -805,6 +858,10 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // REPORT PLACEHOLDER
+  // =====================================================
+
   Widget buildReportPlaceholder() {
     return Container(
       height: 72,
@@ -818,6 +875,10 @@ class HomeDashboard extends StatelessWidget {
     );
   }
 
+  // =====================================================
+  // ADOPTION BANNER
+  // =====================================================
+
   Widget buildAdoptionBanner(BuildContext context) {
     return InkWell(
       onTap: () {
@@ -827,8 +888,9 @@ class HomeDashboard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(19),
         decoration: BoxDecoration(
-          color: const Color(0xFFECE9E1),
+          color: const Color(0xFFE8F3ED),
           borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: softGrey),
         ),
         child: Row(
           children: [
@@ -891,7 +953,7 @@ class HomeDashboard extends StatelessWidget {
               height: 95,
               width: 95,
               decoration: BoxDecoration(
-                color: white.withValues(alpha: 0.7),
+                color: white.withValues(alpha: 0.8),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: const Icon(

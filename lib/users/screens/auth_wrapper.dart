@@ -16,9 +16,12 @@ class AuthWrapper extends StatelessWidget {
   static const Color backgroundColor = Color(0xFFF4F6F8);
   static const Color textColor = Color(0xFF243447);
 
-  // Check the signed-in account's role
+  // ==================================================
+  // CHECK USER ROLE AND OPEN CORRECT DASHBOARD
+  // ==================================================
+
   Future<Widget> getUserDashboard(String uid) async {
-    // First check whether the account is an admin
+    // CHECK ADMIN
     final adminDocument = await FirebaseFirestore.instance
         .collection('admins')
         .doc(uid)
@@ -26,10 +29,12 @@ class AuthWrapper extends StatelessWidget {
 
     if (adminDocument.exists &&
         adminDocument.data()?['role'] == 'admin') {
+      debugPrint('AUTH WRAPPER: Admin verified');
+
       return const AdminDashboard();
     }
 
-    // Next check whether the account is a veterinarian
+    // CHECK VETERINARIAN
     final vetDocument = await FirebaseFirestore.instance
         .collection('veterinarians')
         .doc(uid)
@@ -40,22 +45,30 @@ class AuthWrapper extends StatelessWidget {
 
       if (vetData?['role'] == 'veterinarian' &&
           vetData?['status'] == 'approved') {
+        debugPrint('AUTH WRAPPER: Veterinarian verified');
+
         return const VeterinaryDashboard();
       }
 
-      // Pending or rejected veterinary accounts cannot enter
       return const RoleSelectionScreen();
     }
 
-    // If neither admin nor veterinarian, open User Dashboard
+    // NORMAL USER
+    debugPrint('AUTH WRAPPER: Normal user');
+
     return const HomeScreen();
   }
+
+  // ==================================================
+  // BUILD AUTHENTICATION SCREEN
+  // ==================================================
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, authSnapshot) {
+        // WAIT FOR FIREBASE
         if (authSnapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             backgroundColor: backgroundColor,
@@ -67,6 +80,7 @@ class AuthWrapper extends StatelessWidget {
           );
         }
 
+        // AUTHENTICATION ERROR
         if (authSnapshot.hasError) {
           return Scaffold(
             backgroundColor: backgroundColor,
@@ -88,12 +102,12 @@ class AuthWrapper extends StatelessWidget {
 
         final user = authSnapshot.data;
 
-        // Nobody is signed in
+        // NO SIGNED-IN USER
         if (user == null) {
           return const RoleSelectionScreen();
         }
 
-        // Check the account role
+        // CHECK USER DASHBOARD
         return FutureBuilder<Widget>(
           future: getUserDashboard(user.uid),
           builder: (context, dashboardSnapshot) {
@@ -110,13 +124,17 @@ class AuthWrapper extends StatelessWidget {
             }
 
             if (dashboardSnapshot.hasError) {
+              debugPrint(
+                'DASHBOARD ERROR: ${dashboardSnapshot.error}',
+              );
+
               return Scaffold(
                 backgroundColor: backgroundColor,
                 body: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Text(
-                      'Unable to load your dashboard: '
+                      'Unable to load your dashboard:\n'
                           '${dashboardSnapshot.error}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(

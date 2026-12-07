@@ -2,14 +2,20 @@
 import 'package:flutter/material.dart';
 import '../services/directory_service.dart';
 
-// ResQ Warm Ivory & Terracotta Theme
-const Color background = Color(0xFFF8F6F1);
-const Color ink = Color(0xFF252923);
-const Color muted = Color(0xFF85877F);
-const Color rust = Color(0xFFB66F52);
-const Color paleRust = Color(0xFFF0E5DD);
+// =======================================================
+// RESQ USER THEME - MATCHING ADMIN & VETERINARY
+// =======================================================
+
+const Color background = Color(0xFFF3F6F3);
+const Color ink = Color(0xFF123F33);
+const Color muted = Color(0xFF718078);
+const Color primaryGreen = Color(0xFF185B45);
+const Color lightGreen = Color(0xFFE8F3ED);
+const Color teal = Color(0xFF397D83);
+const Color lightTeal = Color(0xFFE5F0EF);
 const Color cardColor = Colors.white;
-const Color borderColor = Color(0xFFEAE8E2);
+const Color borderColor = Color(0xFFE2EAE5);
+const Color orange = Color(0xFFD58A52);
 
 class DirectoryScreen extends StatefulWidget {
   const DirectoryScreen({super.key});
@@ -32,6 +38,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     super.dispose();
   }
 
+  // =======================================================
+  // FILTER SERVICES
+  // =======================================================
+
   List<Map<String, dynamic>> filterServices(
       List<Map<String, dynamic>> services,
       ) {
@@ -41,9 +51,12 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
 
       final query = searchQuery.toLowerCase();
 
-      final name = (service['name'] ?? '').toString().toLowerCase();
+      final name =
+      (service['name'] ?? '').toString().toLowerCase();
+
       final location =
       (service['location'] ?? '').toString().toLowerCase();
+
       final description =
       (service['description'] ?? '').toString().toLowerCase();
 
@@ -56,6 +69,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     }).toList();
   }
 
+  // =======================================================
+  // CATEGORY FILTER BUTTON
+  // =======================================================
+
   Widget categoryButton(String category) {
     final isSelected = selectedCategory == category;
 
@@ -67,13 +84,13 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
           });
         },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 13),
           decoration: BoxDecoration(
-            color: isSelected ? rust : cardColor,
-            borderRadius: BorderRadius.circular(12),
+            color: isSelected ? primaryGreen : cardColor,
+            borderRadius: BorderRadius.circular(13),
             border: Border.all(
-              color: isSelected ? rust : borderColor,
+              color: isSelected ? primaryGreen : borderColor,
             ),
           ),
           child: Text(
@@ -89,6 +106,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       ),
     );
   }
+
+  // =======================================================
+  // SEARCH FIELD
+  // =======================================================
 
   Widget buildSearchField() {
     return TextField(
@@ -106,7 +127,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         ),
         prefixIcon: const Icon(
           Icons.search_rounded,
-          color: rust,
+          color: primaryGreen,
           size: 22,
         ),
         suffixIcon: searchQuery.isNotEmpty
@@ -141,43 +162,62 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(
-            color: rust,
-            width: 1.4,
+            color: primaryGreen,
+            width: 1.5,
           ),
         ),
       ),
     );
   }
 
+  // =======================================================
+  // SERVICE ICON
+  // =======================================================
+
   Widget buildServiceIcon(bool isVeterinary) {
     return Container(
-      height: 54,
-      width: 54,
+      height: 55,
+      width: 55,
       decoration: BoxDecoration(
-        color: paleRust,
+        color: isVeterinary ? lightTeal : lightGreen,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Icon(
         isVeterinary
             ? Icons.medical_services_outlined
             : Icons.pets_rounded,
-        color: rust,
+        color: isVeterinary ? teal : primaryGreen,
         size: 27,
       ),
     );
   }
 
+  // =======================================================
+  // SERVICE CARD
+  // =======================================================
+
   Widget serviceCard(Map<String, dynamic> service) {
     final isVeterinary = service['category'] == 'Veterinary';
 
-    final name = service['name']?.toString() ?? 'Unnamed Service';
-    final category = service['category']?.toString() ?? 'Other';
+    final name =
+        service['name']?.toString() ?? 'Unnamed Service';
+
+    final category =
+        service['category']?.toString() ?? 'Other';
+
     final description =
         service['description']?.toString() ?? '';
+
     final location =
-        service['location']?.toString() ?? 'Location not available';
+        service['location']?.toString() ??
+            'Location not available';
+
     final phone =
         service['phone']?.toString() ?? 'Phone not available';
+
+    final categoryColor = isVeterinary ? teal : primaryGreen;
+    final categoryBackground =
+    isVeterinary ? lightTeal : lightGreen;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
@@ -186,6 +226,13 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         color: cardColor,
         borderRadius: BorderRadius.circular(19),
         border: Border.all(color: borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: ink.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,6 +242,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             children: [
               buildServiceIcon(isVeterinary),
               const SizedBox(width: 13),
+
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,20 +256,21 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                         height: 1.3,
                       ),
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 8),
+
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: paleRust,
+                        color: categoryBackground,
                         borderRadius: BorderRadius.circular(7),
                       ),
                       child: Text(
                         category,
-                        style: const TextStyle(
-                          color: rust,
+                        style: TextStyle(
+                          color: categoryColor,
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                         ),
@@ -230,9 +279,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   ],
                 ),
               ),
-              const Icon(
+
+              Icon(
                 Icons.arrow_outward_rounded,
-                color: rust,
+                color: categoryColor,
                 size: 19,
               ),
             ],
@@ -259,7 +309,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             children: [
               const Icon(
                 Icons.location_on_outlined,
-                color: rust,
+                color: primaryGreen,
                 size: 19,
               ),
               const SizedBox(width: 10),
@@ -282,7 +332,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             children: [
               const Icon(
                 Icons.phone_outlined,
-                color: rust,
+                color: primaryGreen,
                 size: 18,
               ),
               const SizedBox(width: 10),
@@ -301,6 +351,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       ),
     );
   }
+
+  // =======================================================
+  // EMPTY STATE
+  // =======================================================
 
   Widget buildEmptyState() {
     return Center(
@@ -321,16 +375,17 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 height: 70,
                 width: 70,
                 decoration: BoxDecoration(
-                  color: paleRust,
+                  color: lightGreen,
                   borderRadius: BorderRadius.circular(21),
                 ),
                 child: const Icon(
                   Icons.search_off_rounded,
-                  color: rust,
+                  color: primaryGreen,
                   size: 34,
                 ),
               ),
               const SizedBox(height: 18),
+
               const Text(
                 'No services found',
                 style: TextStyle(
@@ -339,7 +394,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
+
               const SizedBox(height: 8),
+
               const Text(
                 'Try another category or search term to find available animal care services.',
                 textAlign: TextAlign.center,
@@ -356,10 +413,15 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     );
   }
 
+  // =======================================================
+  // MAIN SCREEN
+  // =======================================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: background,
+
       appBar: AppBar(
         backgroundColor: background,
         foregroundColor: ink,
@@ -370,12 +432,13 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
           'Nearby Services',
           style: TextStyle(
             color: ink,
-            fontSize: 23,
+            fontSize: 22,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
+            letterSpacing: -0.5,
           ),
         ),
       ),
+
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,26 +448,28 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // DIRECTORY BANNER
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: paleRust,
-                      borderRadius: BorderRadius.circular(18),
+                      color: lightGreen,
+                      borderRadius: BorderRadius.circular(19),
                       border: Border.all(
-                        color: const Color(0xFFE7D5C9),
+                        color: const Color(0xFFD5E8DC),
                       ),
                     ),
                     child: Row(
                       children: [
                         const Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment:
+                            CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'RESQ DIRECTORY',
                                 style: TextStyle(
-                                  color: rust,
+                                  color: primaryGreen,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 1.8,
@@ -432,17 +497,19 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                             ],
                           ),
                         ),
+
                         const SizedBox(width: 10),
+
                         Container(
                           height: 62,
                           width: 62,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.8),
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(18),
                           ),
                           child: const Icon(
                             Icons.medical_services_outlined,
-                            color: rust,
+                            color: primaryGreen,
                             size: 30,
                           ),
                         ),
@@ -469,6 +536,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               ),
             ),
 
+            // FIRESTORE SERVICES
             Expanded(
               child: StreamBuilder<List<Map<String, dynamic>>>(
                 stream: _directoryService.getServices(),
@@ -477,7 +545,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                       ConnectionState.waiting) {
                     return const Center(
                       child: CircularProgressIndicator(
-                        color: rust,
+                        color: primaryGreen,
                         strokeWidth: 2.5,
                       ),
                     );
@@ -496,6 +564,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   }
 
                   final services = snapshot.data ?? [];
+
                   final filteredServices =
                   filterServices(services);
 
@@ -522,7 +591,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                               letterSpacing: -0.3,
                             ),
                           ),
+
                           const Spacer(),
+
                           Text(
                             '${filteredServices.length} FOUND',
                             style: const TextStyle(
@@ -534,7 +605,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                           ),
                         ],
                       ),
+
                       const SizedBox(height: 15),
+
                       ...filteredServices.map(serviceCard),
                     ],
                   );

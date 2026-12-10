@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
@@ -36,9 +35,6 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  static const String cloudName = 'h0wfxxpq';
-  static const String uploadPreset = 'resq_reports';
-
   final locationController = TextEditingController();
   final descriptionController = TextEditingController();
   final otherAnimalController = TextEditingController();
@@ -83,33 +79,65 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   // =====================================================
-  // SAVE REPORT TO MYSQL THROUGH NODE.JS
+  // SAVE REPORT THROUGH NODE.JS TO CLOUDINARY + MYSQL
   // =====================================================
 
   Future<void> saveReportToMySQL({
-    required String firebaseUid,
+    required String idToken,
     required String animalType,
     required String condition,
     required String location,
     required String description,
   }) async {
-    final response = await http
-        .post(
+    if (selectedImage == null) {
+      throw Exception('Please select an animal photo.');
+    }
+
+    final request = http.MultipartRequest(
+      'POST',
       Uri.parse('$backendUrl/api/reports'),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'firebase_uid': firebaseUid,
-        'title': '$animalType - $condition',
-        'description': description,
-        'location': location,
-      }),
-    )
-        .timeout(const Duration(seconds: 20));
+    );
+
+    // Firebase authentication token
+    request.headers['Authorization'] = 'Bearer $idToken';
+
+    // Report information
+    request.fields['animal_type'] = animalType;
+    request.fields['animal_condition'] = condition;
+    request.fields['location'] = location;
+    request.fields['description'] = description;
+
+    // Animal photo
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        'image',
+        selectedImage!.path,
+      ),
+    );
+
+    // Send to Node.js backend
+    final streamedResponse = await request.send().timeout(
+      const Duration(seconds: 60),
+    );
+
+    final response = await http.Response.fromStream(
+      streamedResponse,
+    );
+
+    dynamic responseData;
+
+    try {
+      responseData = jsonDecode(response.body);
+    } catch (_) {
+      responseData = {
+        'message': response.body,
+      };
+    }
 
     if (response.statusCode != 201) {
-      throw Exception('MySQL save failed: ${response.body}');
+      throw Exception(
+        responseData['message'] ?? 'Report could not be saved.',
+      );
     }
 
     debugPrint('MySQL report saved: ${response.body}');
@@ -143,51 +171,22 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   // =====================================================
-  // CLOUDINARY IMAGE UPLOAD
-  // =====================================================
-
-  Future<String> uploadImageToCloudinary() async {
-    if (selectedImage == null) return '';
-
-    final uri = Uri.parse(
-      'https://api.cloudinary.com/v1_1/$cloudName/image/upload',
-    );
-
-    final request = http.MultipartRequest('POST', uri);
-    request.fields['upload_preset'] = uploadPreset;
-
-    request.files.add(
-      await http.MultipartFile.fromPath(
-        'file',
-        selectedImage!.path,
-      ),
-    );
-
-    final response = await request.send();
-    final responseBody = await response.stream.bytesToString();
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(responseBody);
-      return data['secure_url'];
-    }
-
-    throw Exception('Cloudinary upload failed: $responseBody');
-  }
-
-  // =====================================================
   // SUBMIT REPORT
   // =====================================================
 
   Future<void> submitReport() async {
     if (locationController.text.trim().isEmpty ||
         descriptionController.text.trim().isEmpty ||
+        selectedImage == null ||
         (selectedAnimal == 'Other' &&
             otherAnimalController.text.trim().isEmpty) ||
         (selectedCondition == 'Other' &&
             otherConditionController.text.trim().isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please complete the required fields.'),
+          content: Text(
+            'Please complete all fields and select an animal photo.',
+          ),
         ),
       );
       return;
@@ -198,13 +197,17 @@ class _ReportScreenState extends State<ReportScreen> {
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please log in before submitting a report.'),
+          content: Text(
+            'Please log in before submitting a report.',
+          ),
         ),
       );
       return;
     }
 
-    setState(() => isSubmitting = true);
+    setState(() {
+      isSubmitting = true;
+    });
 
     try {
       final animalType = getAnimalType();
@@ -212,36 +215,16 @@ class _ReportScreenState extends State<ReportScreen> {
       final location = locationController.text.trim();
       final description = descriptionController.text.trim();
 
-      // Upload photo to Cloudinary.
-      String photoUrl = '';
+      // Get Firebase ID token
+      final String? idToken = await user.getIdToken();
 
-      if (selectedImage != null) {
-        photoUrl = await uploadImageToCloudinary();
+      if (idToken == null || idToken.isEmpty) {
+        throw Exception('Unable to get Firebase authentication token.');
       }
 
-      // SAVE REPORT TO FIRESTORE.
-      // IMPORTANT: This collection matches your Firebase rules.
-      final firestoreResult =
-      await FirebaseFirestore.instance
-          .collection('animal_reports')
-          .add({
-        'userId': user.uid,
-        'animalType': animalType,
-        'condition': condition,
-        'location': location,
-        'description': description,
-        'photoUrl': photoUrl,
-        'status': 'Reported',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
-      debugPrint(
-        'Firestore report saved: ${firestoreResult.id}',
-      );
-
-      // SAVE REPORT TO MYSQL THROUGH NODE.JS.
+      // Send report and photo to backend
       await saveReportToMySQL(
-        firebaseUid: user.uid,
+        idToken: idToken,
         animalType: animalType,
         condition: condition,
         location: location,
@@ -264,7 +247,7 @@ class _ReportScreenState extends State<ReportScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Report submitted successfully to Firestore and MySQL!',
+            'Animal report submitted successfully!',
           ),
           backgroundColor: reportGreen,
         ),
@@ -278,13 +261,15 @@ class _ReportScreenState extends State<ReportScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Report submission error: $error'),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: Colors.red,
           duration: const Duration(seconds: 8),
         ),
       );
     } finally {
       if (mounted) {
-        setState(() => isSubmitting = false);
+        setState(() {
+          isSubmitting = false;
+        });
       }
     }
   }

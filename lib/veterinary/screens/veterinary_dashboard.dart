@@ -192,7 +192,7 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
       Color color,
       ) {
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: vetCard,
         borderRadius: BorderRadius.circular(17),
@@ -208,19 +208,19 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            height: 39,
-            width: 39,
+            height: 34,
+            width: 34,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 21),
           ),
-          const SizedBox(height: 13),
+          const SizedBox(height: 9),
           Text(
             value,
             style: const TextStyle(
-              fontSize: 25,
+              fontSize: 23,
               fontWeight: FontWeight.bold,
               color: vetInk,
             ),
@@ -262,8 +262,7 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
       'Treatment Complete',
     ];
 
-    String selectedStatus =
-    statuses.contains(report['treatmentStatus'])
+    String selectedStatus = statuses.contains(report['treatmentStatus'])
         ? report['treatmentStatus'].toString()
         : 'Not Started';
 
@@ -271,12 +270,12 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
     bool saving = false;
 
     try {
-      await showDialog(
+      await showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) {
           return StatefulBuilder(
-            builder: (context, setDialogState) {
+            builder: (dialogContext, setDialogState) {
               return AlertDialog(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
@@ -303,8 +302,7 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
                             border: OutlineInputBorder(),
                           ),
                           validator: (value) {
-                            if (value == null ||
-                                value.trim().isEmpty) {
+                            if (value == null || value.trim().isEmpty) {
                               return 'Enter a diagnosis';
                             }
                             return null;
@@ -320,8 +318,7 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
                             border: OutlineInputBorder(),
                           ),
                           validator: (value) {
-                            if (value == null ||
-                                value.trim().isEmpty) {
+                            if (value == null || value.trim().isEmpty) {
                               return 'Enter treatment notes';
                             }
                             return null;
@@ -336,12 +333,14 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
                             border: OutlineInputBorder(),
                           ),
                           items: statuses.map((status) {
-                            return DropdownMenuItem(
+                            return DropdownMenuItem<String>(
                               value: status,
                               child: Text(status),
                             );
                           }).toList(),
-                          onChanged: (value) {
+                          onChanged: saving
+                              ? null
+                              : (value) {
                             if (value != null) {
                               setDialogState(() {
                                 selectedStatus = value;
@@ -371,20 +370,27 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
                         return;
                       }
 
-                      setDialogState(() => saving = true);
+                      setDialogState(() {
+                        saving = true;
+                      });
 
                       try {
                         final diagnosis =
                         diagnosisController.text.trim();
-
-                        final notes =
-                        notesController.text.trim();
+                        final notes = notesController.text.trim();
 
                         final reportRef = _firestore
                             .collection('animal_reports')
                             .doc(reportId);
 
-                        await reportRef.update({
+                        final historyRef = reportRef
+                            .collection('treatment_history')
+                            .doc();
+
+                        // Commit the report and history together.
+                        final batch = _firestore.batch();
+
+                        batch.update(reportRef, {
                           'diagnosis': diagnosis,
                           'treatmentNotes': notes,
                           'treatmentStatus': selectedStatus,
@@ -392,24 +398,22 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
                           FieldValue.serverTimestamp(),
                         });
 
-                        await reportRef
-                            .collection('treatment_history')
-                            .add({
+                        batch.set(historyRef, {
                           'veterinarianId': _uid,
                           'veterinarianName': veterinarianName,
                           'diagnosis': diagnosis,
                           'treatmentNotes': notes,
                           'treatmentStatus': selectedStatus,
-                          'createdAt':
-                          FieldValue.serverTimestamp(),
+                          'createdAt': FieldValue.serverTimestamp(),
                         });
 
-                        if (!mounted) return;
+                        await batch.commit();
 
+                        if (!dialogContext.mounted) return;
                         Navigator.pop(dialogContext);
 
-                        ScaffoldMessenger.of(this.context)
-                            .showSnackBar(
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text(
                               'Treatment updated successfully.',
@@ -418,10 +422,12 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
                           ),
                         );
                       } catch (e) {
-                        setDialogState(() => saving = false);
+                        if (!dialogContext.mounted) return;
+                        setDialogState(() {
+                          saving = false;
+                        });
 
-                        ScaffoldMessenger.of(this.context)
-                            .showSnackBar(
+                        ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
                               'Could not save treatment: $e',
@@ -593,12 +599,12 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
   // REPORT DETAILS
   // ======================================================
 
-  void _showReportDetails(
+  Future<void> _showReportDetails(
       String reportId,
       Map<String, dynamic> report,
       String veterinarianName,
-      ) {
-    showModalBottomSheet(
+      ) async {
+    final shouldUpdate = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: vetBackground,
@@ -695,12 +701,8 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
                       backgroundColor: vetGreen,
                     ),
                     onPressed: () {
-                      Navigator.pop(sheetContext);
-                      _showTreatmentDialog(
-                        reportId,
-                        report,
-                        veterinarianName,
-                      );
+                      // Return true; the dialog opens after this sheet closes.
+                      Navigator.pop(sheetContext, true);
                     },
                     icon: const Icon(Icons.edit_note),
                     label: const Text('Update Treatment'),
@@ -724,6 +726,15 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
         );
       },
     );
+
+    // Wait until the bottom sheet is fully dismissed before showing a dialog.
+    if (shouldUpdate == true && mounted) {
+      await _showTreatmentDialog(
+        reportId,
+        report,
+        veterinarianName,
+      );
+    }
   }
 
   // ======================================================
@@ -1058,7 +1069,7 @@ class _VeterinaryDashboardState extends State<VeterinaryDashboard> {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          childAspectRatio: 1.45,
+          childAspectRatio: 1.05,
           children: [
             _summaryCard(
               'Total Cases',

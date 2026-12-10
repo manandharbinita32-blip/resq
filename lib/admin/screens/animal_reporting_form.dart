@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
 
 class AnimalReportingForm extends StatefulWidget {
   const AnimalReportingForm({super.key});
@@ -25,6 +25,9 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
   TextEditingController();
 
   final ImagePicker picker = ImagePicker();
+
+  // Android Studio Emulator backend address
+  static const String baseUrl = 'http://10.0.2.2:3000';
 
   String? selectedAnimal;
   String? selectedCondition;
@@ -77,7 +80,7 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
     }
   }
 
-  // SUBMIT ANIMAL REPORT
+  // SUBMIT ANIMAL REPORT TO NODE.JS BACKEND
   Future<void> submitReport() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -90,7 +93,6 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
       return;
     }
 
-    // Get currently signed-in Firebase user
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
@@ -110,44 +112,75 @@ class _AnimalReportingFormState extends State<AnimalReportingForm> {
     });
 
     try {
-      final imageBytes = await selectedImage!.readAsBytes();
-      final imageBase64 = base64Encode(imageBytes);
+      // Get Firebase authentication token
+      final String? idToken = await user.getIdToken();
 
-      // Save report in Firestore
-      await FirebaseFirestore.instance
-          .collection('animal_reports')
-          .add({
-        'userId': user.uid,
-        'animalType': selectedAnimal,
-        'condition': selectedCondition,
-        'location': locationController.text.trim(),
-        'description': descriptionController.text.trim(),
-        'imageBase64': imageBase64,
-        'status': 'Reported',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      if (idToken == null || idToken.isEmpty) {
+        throw Exception('Could not get authentication token.');
+      }
 
-      if (!mounted) return;
+      // Create multipart request
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$baseUrl/api/reports'),
+      );
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Animal report submitted successfully!',
-          ),
-          backgroundColor: Colors.green,
+      // Send Firebase token to backend
+      request.headers['Authorization'] = 'Bearer $idToken';
+
+      // Send report information
+      request.fields['animal_type'] = selectedAnimal!;
+      request.fields['animal_condition'] = selectedCondition!;
+      request.fields['location'] = locationController.text.trim();
+      request.fields['description'] =
+          descriptionController.text.trim();
+
+      // Send animal photo
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'image',
+          selectedImage!.path,
         ),
       );
 
-      _formKey.currentState!.reset();
+      // Send request to backend
+      final streamedResponse = await request.send();
 
-      setState(() {
-        selectedAnimal = null;
-        selectedCondition = null;
-        selectedImage = null;
-      });
+      final response = await http.Response.fromStream(
+        streamedResponse,
+      );
 
-      locationController.clear();
-      descriptionController.clear();
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 201) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Animal report submitted successfully!',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        // Clear form after successful submission
+        _formKey.currentState!.reset();
+
+        setState(() {
+          selectedAnimal = null;
+          selectedCondition = null;
+          selectedImage = null;
+        });
+
+        locationController.clear();
+        descriptionController.clear();
+      } else {
+        throw Exception(
+          responseData['message'] ??
+              'Report submission failed.',
+        );
+      }
     } catch (e) {
       if (!mounted) return;
 
